@@ -1,0 +1,355 @@
+/* modal.css — PropertyModal and any future modal-like overlays */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.modal {
+  width: 100%;
+  max-width: 360px;
+  background: var(--bg-2);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-strip {
+  height: 14px;
+}
+
+.modal-title {
+  margin: 12px 16px 4px;
+  font-size: 1.3rem;
+}
+
+.modal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 16px;
+  font-size: 1rem;
+}
+
+.modal-row.small {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.rent-table {
+  width: calc(100% - 32px);
+  margin: 8px 16px;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+}
+
+.rent-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.rent-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--success);
+}
+
+.rent-table tr.rent-active td {
+  background: rgba(244, 185, 66, 0.10);
+  color: var(--text);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px 16px;
+}
+
+.modal-actions button {
+  flex: 1;
+  padding: 12px;
+  font-weight: 600;
+}
+
+/* ── Mortgage badge in modal title ────────────────────────────────────────── */
+
+.mortgage-badge {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--danger);
+  color: #fff;
+  border-radius: 4px;
+  padding: 2px 5px;
+  vertical-align: middle;
+  letter-spacing: 0.04em;
+}
+
+/* ── Settings modal ────────────────────────────────────────────────────────── */
+
+.settings-modal {
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 16px;
+  gap: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-modal .modal-title {
+  margin: 0 0 4px;
+}
+
+/* ── Trade modal ─────────────────────────────────────────────────────────── */
+
+.trade-modal,
+.trade-offer-modal,
+.auction-modal {
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 16px;
+  gap: 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.trade-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* On phones, stack the two sides vertically so the opponent's column
+   is fully visible without horizontal scrolling. */
+@media (max-width: 480px) {
+  .trade-grid {
+    grid-template-columns: 1fr;
+  }
+  .trade-grid > section + section {
+    border-top: 1px solid var(--bg-3);
+    padding-top: 10px;
+  }
+  .trade-modal,
+  .trade-offer-modal,
+  .auction-modal {
+    max-width: calc(100vw - 24px);
+  }
+}
+
+.trade-grid > section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.trade-side-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.trade-cash-label,
+.trade-props-label {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 4px;
+}
+
+.trade-modal input[type="number"],
+.auction-modal input[type="number"] {
+  width: 100%;
+  background: var(--bg-3);
+  color: var(--text);
+  border: 1px solid var(--bg-3);
+  border-radius: var(--radius-sm);
+  padding: 6px 8px;
+  font-size: 1rem;
+  font-family: 'Menlo', 'Consolas', monospace;
+}
+
+.trade-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trade-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--bg-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.trade-row.selected {
+  outline: 2px solid var(--accent);
+}
+
+.trade-row input[type="checkbox"] {
+  margin: 0;
+}
+
+.trade-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.trade-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trade-price {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Trade offer (recipient view) ─────────────────────────────────────────── */
+
+.trade-bundle {
+  background: var(--bg-3);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.trade-bundle-cash {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--success);
+}
+
+.trade-bundle-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trade-bundle-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.93rem;
+}
+
+/* ── Auction modal ───────────────────────────────────────────────────────── */
+
+.auction-modal .hint {
+  text-align: center;
+  margin: 6px 0;
+}
+
+/* ── Fan comment (custom theme — bottom of property card) ─────────────────── */
+
+.fan-comment {
+  margin: 0 16px 14px;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--text-dim);
+  text-align: center;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+
+/* ── Special-square description (replaces "owner" row for non-buyables) ─── */
+
+.special-desc {
+  margin: 4px 16px 8px;
+  padding: 8px 10px;
+  background: var(--bg-3);
+  border-radius: var(--radius-sm);
+  font-size: 0.93rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+/* ── Vocabulary words inside the modal title ─────────────────────────────── */
+
+.vocab-word {
+  display: inline-block;
+  position: relative;
+  border-bottom: 1px dashed var(--success);
+  cursor: pointer;
+  padding-bottom: 1px;
+  margin-right: 2px;
+}
+
+.vocab-word::after {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--success);
+  margin-left: 4px;
+  vertical-align: 0.15em;
+}
+
+.vocab-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.92);
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  z-index: 200;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.vocab-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: rgba(0, 0, 0, 0.92);
+}
+
+/* ── STUDY badge next to "English" in the language switcher ──────────────── */
+
+.study-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  background: var(--success);
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border-radius: 3px;
+  vertical-align: 0.15em;
+}

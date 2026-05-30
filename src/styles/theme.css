@@ -1,0 +1,152 @@
+/* Theme — dark by default, Telegram CSS vars when present.
+ * Browser fallback values are tuned to roughly match Telegram's dark theme
+ * so designing on desktop matches what you'll see on the phone.
+ */
+
+:root {
+  --bg:           var(--tg-theme-bg-color,            #0f1115);
+  --bg-2:         var(--tg-theme-secondary-bg-color,  #1a1d24);
+  --bg-3:                                              #232831;
+  --text:         var(--tg-theme-text-color,          #eef1f5);
+  --text-dim:     var(--tg-theme-hint-color,          #8d96a3);
+  --accent:       var(--tg-theme-button-color,        #5288c1);
+  --accent-text:  var(--tg-theme-button-text-color,   #ffffff);
+  --link:         var(--tg-theme-link-color,          #6ab2f2);
+  --danger:                                            #d24a4a;
+  --success:                                           #4caf50;
+  --warn:                                              #f4b942;
+
+  --player-1: #4fc3f7;
+  --player-2: #ef5350;
+
+  --radius:    10px;
+  --radius-sm: 6px;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
+
+/* `font-size` lives on <html> so every `rem` unit scales with --font-size. */
+html {
+  font-size: var(--font-size, 14px);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+               'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
+  font-size: 1rem;
+  line-height: 1.35;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--bg-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.08s ease;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+button.danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+input[type='text'] {
+  font: inherit;
+  background: var(--bg-3);
+  color: var(--text);
+  border: 1px solid var(--bg-3);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  outline: none;
+  min-width: 0;
+}
+
+input[type='text']:focus {
+  border-color: var(--accent);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--bg-3);
+  border-radius: 3px;
+}
+
+/* ── Font-size scaling — drives the rem unit everywhere via <html> ──────── */
+
+[data-font-size="small"]  { --font-size: 12px; }
+[data-font-size="normal"] { --font-size: 14px; }
+[data-font-size="large"]  { --font-size: 17px; }
+
+/* ── Light theme ─────────────────────────────────────────────────────────── */
+
+[data-theme="light"] {
+  --bg:          #f0f2f5;
+  --bg-2:        #ffffff;
+  --bg-3:        #e2e5ea;
+  --text:        #1a1d24;
+  --text-dim:    #6b7280;
+  --accent:      #3b82f6;
+  --accent-text: #ffffff;
+  --link:        #3b82f6;
+  color-scheme: light;
+}
+
+/* ── Dark theme (explicit — overrides Telegram light theme if chosen) ────── */
+
+[data-theme="dark"] {
+  --bg:          #0f1115;
+  --bg-2:        #1a1d24;
+  --bg-3:        #232831;
+  --text:        #eef1f5;
+  --text-dim:    #8d96a3;
+  --accent:      #5288c1;
+  --accent-text: #ffffff;
+  color-scheme: dark;
+}
+
+/* ── Secondary button style ──────────────────────────────────────────────── */
+
+button.secondary {
+  background: var(--bg-3);
+  border: 1px solid var(--text-dim);
+  opacity: 0.85;
+}
+
+button.secondary:not(:disabled):hover {
+  opacity: 1;
+}

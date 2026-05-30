@@ -1,0 +1,268 @@
+/* board.css — the 11×11 perimeter grid + per-cell styling */
+
+.board-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  min-height: 0;
+}
+
+.board {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  grid-template-columns: 1.4fr repeat(9, 1fr) 1.4fr;
+  grid-template-rows:    1.4fr repeat(9, 1fr) 1.4fr;
+  gap: 1px;
+  background: #0a0c10;
+  border: 2px solid #0a0c10;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.cell {
+  position: relative;
+  background: var(--bg-2);
+  cursor: pointer;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cell-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cell-corner .cell-inner {
+  align-items: center;
+  justify-content: center;
+}
+
+.cell-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  padding: 1px;
+  text-align: center;
+  line-height: 1;
+}
+
+.cell-icon {
+  font-size: 1rem;
+}
+
+.cell-corner .cell-icon {
+  font-size: 1.55rem;
+}
+
+.cell-price {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Colour strips — drawn along the inner edge of the cell */
+
+.strip {
+  position: absolute;
+}
+.strip-top    { left: 0; right: 0; bottom: 0; height: 22%; }
+.strip-bottom { left: 0; right: 0; top: 0;    height: 22%; }
+.strip-left   { top: 0; bottom: 0; right: 0;  width: 22%;  }
+.strip-right  { top: 0; bottom: 0; left: 0;   width: 22%;  }
+
+/* Shift body away from the strip */
+.cell-bottom .cell-body { padding-top: 24%; }
+.cell-top    .cell-body { padding-bottom: 24%; }
+.cell-left   .cell-body { padding-right: 24%; }
+.cell-right  .cell-body { padding-left: 24%; }
+
+/* Houses / hotels */
+
+.cell-houses {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  font-size: 0.6rem;
+  letter-spacing: -1px;
+  background: rgba(0,0,0,0.4);
+  border-radius: 3px;
+  padding: 0 2px;
+  line-height: 1.2;
+}
+
+/* Player pieces stacked on a cell */
+
+.cell-pieces {
+  position: absolute;
+  bottom: 1px;
+  left: 0; right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 1px;
+}
+
+.cell-piece {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid;
+  background: rgba(0,0,0,0.6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+/* ── Centre of the board: log + dice ──────────────────────────────────────── */
+
+.board-center {
+  grid-column: 2 / 11;
+  grid-row:    2 / 11;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--bg-2);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  position: relative;
+}
+
+.dice.dice-empty {
+  opacity: 0.4;
+  font-size: 1.45rem;
+  padding: 12px;
+}
+
+.die {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.die-sum {
+  font-weight: 700;
+  color: var(--text-dim);
+  font-size: 1.15rem;
+  margin-left: 4px;
+}
+
+.dice-double {
+  box-shadow: 0 0 0 1px var(--warn) inset;
+}
+
+.dice-banner {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translate(-50%, 100%);
+  font-size: 0.8rem;
+  color: var(--warn);
+  white-space: nowrap;
+}
+
+.log {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--bg-2);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+
+.log-empty {
+  color: var(--text-dim);
+  font-style: italic;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+
+.log-row {
+  color: var(--text-dim);
+  line-height: 1.3;
+}
+
+.log-row.log-new {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* ── Cinematic log rows (Task 3 — bankruptcy credits) ────────────────────── */
+
+.log-row.log-cinematic {
+  color: var(--warn);
+  font-weight: 600;
+  animation: cinematic-fade 0.4s ease both;
+}
+
+@keyframes cinematic-fade {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Mortgage countdown badge on cell (Task 1) ──────────────────────────── */
+/* Shows the remaining-turns digit centred over the cell. */
+
+.cell-mortgaged {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--danger);
+  opacity: 0.85;
+  pointer-events: none;
+  text-shadow: 0 0 4px rgba(0,0,0,0.4);
+}
+
+/* ── Dice rolling animation ───────────────────────────────────────────────── */
+
+@keyframes die-bounce {
+  0%   { transform: scale(1);    }
+  30%  { transform: scale(1.15); }
+  60%  { transform: scale(0.92); }
+  80%  { transform: scale(1.06); }
+  100% { transform: scale(1);    }
+}
+
+.dice-rolling {
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+.die-anim {
+  animation: die-bounce 0.18s ease infinite;
+  display: inline-block;
+}
+
+.die-anim:nth-child(2) {
+  animation-delay: 0.09s;
+}

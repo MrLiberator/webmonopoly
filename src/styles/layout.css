@@ -1,0 +1,351 @@
+/* layout.css — app shell, HUD, action bar, start/winner overlays */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-dim);
+  font-size: 2rem;
+}
+
+/* ── HUD ──────────────────────────────────────────────────────────────────── */
+
+.hud {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.player-panel {
+  position: relative;
+  background: var(--bg-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.player-panel.current {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 1px rgba(244, 185, 66, 0.35) inset;
+}
+
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.93rem;
+  min-width: 0;
+}
+
+.player-piece {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.player-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+}
+
+.player-me {
+  margin-left: 4px;
+  color: var(--warn);
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
+.player-balance {
+  font-weight: 700;
+  color: var(--success);
+  font-variant-numeric: tabular-nums;
+}
+
+.player-props {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  margin-left: auto;
+}
+
+.player-jail {
+  margin-left: 4px;
+}
+
+.turn-indicator {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--warn);
+}
+
+/* ── Action bar ───────────────────────────────────────────────────────────── */
+
+.actionbar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: var(--bg-2);
+  border-top: 1px solid rgba(255,255,255,0.04);
+}
+
+.actionbar button {
+  flex: 1;
+  padding: 14px 12px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.action-hint {
+  flex: 1;
+  text-align: center;
+  padding: 14px 0;
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+/* ── Overlays (start / waiting / winner) ──────────────────────────────────── */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--bg-2);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card .title {
+  margin: 0;
+  font-size: 1.55rem;
+  text-align: center;
+}
+
+.card .hint {
+  margin: 0;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+.card .input-block,
+.card .block {
+  width: 100%;
+}
+
+.card .row {
+  display: flex;
+  gap: 8px;
+}
+
+.card .row input {
+  flex: 1;
+}
+
+.card .error {
+  color: var(--danger);
+  text-align: center;
+  margin: 4px 0 0;
+}
+
+.code-big {
+  font-family: 'Menlo', 'Consolas', monospace;
+  font-size: 2.5rem;
+  letter-spacing: 4px;
+  text-align: center;
+  background: var(--bg-3);
+  padding: 16px;
+  border-radius: var(--radius);
+  user-select: text;
+}
+
+.winner-trophy {
+  font-size: 4.5rem;
+  text-align: center;
+  margin: 8px 0;
+}
+
+.winner-name {
+  text-align: center;
+  font-size: 1.55rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+/* ── Winner stats table ───────────────────────────────────────────────────── */
+
+.winner-stats {
+  background: var(--bg-3);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stats-heading {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ── Settings button in HUD ───────────────────────────────────────────────── */
+
+.hud {
+  position: relative;
+}
+
+.settings-btn {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 1.3rem;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+/* ── RoomSettings + SettingsPanel shared ─────────────────────────────────── */
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setting-label {
+  font-size: 0.93rem;
+  color: var(--text-dim);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.corner-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.corner-btn {
+  padding: 10px 8px;
+  font-size: 0.93rem;
+  text-align: center;
+  background: var(--bg-3);
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  line-height: 1.2;
+}
+
+.corner-btn.selected {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.setting-options {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.option-btn {
+  flex: 1;
+  padding: 9px 10px;
+  font-size: 0.93rem;
+  background: var(--bg-3);
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+}
+
+.option-btn.selected {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.option-btn.locked {
+  opacity: 0.75;
+  font-style: italic;
+}
+
+/* ── Trade button (own player panel) ─────────────────────────────────────── */
+
+.trade-btn {
+  margin-left: auto;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+/* ── Inline unlock-code row on the start screen ──────────────────────────── */
+
+.unlock-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.unlock-row input {
+  flex: 1;
+  font-family: 'Menlo', 'Consolas', monospace;
+  letter-spacing: 2px;
+  font-size: 1rem;
+  background: var(--bg-3);
+  color: var(--text);
+  border: 1px solid var(--bg-3);
+  border-radius: var(--radius);
+  padding: 9px 10px;
+}
+
+.error.small {
+  font-size: 0.85rem;
+  margin: 4px 0 0;
+}
