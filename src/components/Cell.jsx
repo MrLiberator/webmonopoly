@@ -3,6 +3,7 @@ import { COLOR_HEX, HOTEL_LEVEL } from '../game/Board.js';
 export default function Cell({
   cell, edge, ownerColor, houses, mortgaged,
   mortgageTurnsLeft = 0, playersHere,
+  isMyMonopoly = false,
 }) {
   const stripColor = cell.color ? COLOR_HEX[cell.color] : null;
   const stripClass = stripColor ? `strip strip-${edge}` : '';
@@ -15,7 +16,10 @@ export default function Cell({
       : undefined;
 
   return (
-    <div className="cell-inner" style={tintStyle}>
+    <div
+      className={`cell-inner${isMyMonopoly ? ' cell-my-monopoly' : ''}`}
+      style={tintStyle}
+    >
       {stripColor && (
         <div className={stripClass} style={{ backgroundColor: stripColor }} />
       )}
@@ -33,7 +37,9 @@ export default function Cell({
 
       {!mortgaged && houses > 0 && (
         <div className="cell-houses">
-          {houses === HOTEL_LEVEL ? '🏨' : '🏠'.repeat(houses)}
+          {houses === HOTEL_LEVEL
+            ? (isMyMonopoly ? '⭐🏨' : '🏨')
+            : '🏠'.repeat(houses)}
         </div>
       )}
 

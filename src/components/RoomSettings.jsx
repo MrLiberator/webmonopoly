@@ -1,10 +1,13 @@
 /**
  * RoomSettings — shown to the creator after "Створити гру".
- * Lets them pick the starting corner and starting money before the room code is generated.
+ * Lets them pick starting corner, starting money, AND the cell-20 variant
+ * (v1.1 Task 9: garden / jackpot / roulette / teleport) before the room
+ * code is generated.
  */
 
 import { useState } from 'react';
 import { t } from '../i18n/index.js';
+import { PARKING_MODE, PARKING_MODES_LIST } from '../game/GameEngine.js';
 
 const CORNERS = [
   { value: 0,  key: 'roomSettings.corner0'  },
@@ -18,6 +21,7 @@ const MONEY_OPTIONS = [1000, 1500, 2000, 3000];
 export default function RoomSettings({ onConfirm }) {
   const [corner, setCorner] = useState(0);
   const [money,  setMoney]  = useState(1500);
+  const [parking, setParking] = useState(PARKING_MODE.GARDEN);
 
   return (
     <div className="overlay">
@@ -56,9 +60,30 @@ export default function RoomSettings({ onConfirm }) {
           </div>
         </div>
 
+        {/* Free-parking variant */}
+        <div className="setting-group">
+          <label className="setting-label">{t('parking.headingPicker')}</label>
+          <div className="corner-grid">
+            {PARKING_MODES_LIST.map(mode => (
+              <button
+                key={mode}
+                className={`corner-btn${parking === mode ? ' selected' : ''}`}
+                onClick={() => setParking(mode)}
+              >
+                {t(`parking.mode.${mode}`)}
+              </button>
+            ))}
+          </div>
+          <p className="hint small">{t(`parking.modeDesc.${parking}`)}</p>
+        </div>
+
         <button
           className="primary block"
-          onClick={() => onConfirm({ startCorner: corner, startMoney: money })}
+          onClick={() => onConfirm({
+            startCorner: corner,
+            startMoney: money,
+            parkingMode: parking,
+          })}
         >
           {t('roomSettings.continueBtn')}
         </button>

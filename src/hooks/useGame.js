@@ -239,6 +239,46 @@ export function useGame({ engine: initialEngine, roomCode, myPlayerId } = {}) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMyTurn, runAction]);
 
+  const useJailCard = useCallback(() => {
+    if (!guard()) return Promise.resolve([]);
+    return runAction(e => e.useJailCard());
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMyTurn, runAction]);
+
+  // ── MUST_PAY (v1.1 Task 1) ─────────────────────────────────────────────────
+
+  const tryPayDebt = useCallback(() => {
+    if (animBusyRef.current) return Promise.resolve([]);
+    return runAction(e => e.tryPayDebt());
+  }, [runAction]);
+
+  const concedeBankruptcy = useCallback(() => {
+    if (animBusyRef.current) return Promise.resolve([]);
+    return runAction(e => e.concedeBankruptcy());
+  }, [runAction]);
+
+  // ── Parking (v1.1 Task 9) ──────────────────────────────────────────────────
+
+  const submitRouletteBet = useCallback((bet, picks) => {
+    if (animBusyRef.current || myPlayerId == null) return Promise.resolve([]);
+    return runAction(e => e.submitRouletteBet(myPlayerId, bet, picks));
+  }, [myPlayerId, runAction]);
+
+  const passRoulette = useCallback(() => {
+    if (animBusyRef.current || myPlayerId == null) return Promise.resolve([]);
+    return runAction(e => e.passRoulette(myPlayerId));
+  }, [myPlayerId, runAction]);
+
+  const submitTeleport = useCallback((targetIndex) => {
+    if (animBusyRef.current || myPlayerId == null) return Promise.resolve([]);
+    return runAction(e => e.submitTeleport(myPlayerId, targetIndex));
+  }, [myPlayerId, runAction]);
+
+  const passTeleport = useCallback(() => {
+    if (animBusyRef.current || myPlayerId == null) return Promise.resolve([]);
+    return runAction(e => e.passTeleport(myPlayerId));
+  }, [myPlayerId, runAction]);
+
   // ── Auction (Task 5) ──────────────────────────────────────────────────────
   // Both players bid during their opponent's turn — so `isMyTurn` is NOT a
   // prerequisite here. The engine validates that the bidder is one of the
@@ -279,14 +319,62 @@ export function useGame({ engine: initialEngine, roomCode, myPlayerId } = {}) {
   const actions = useMemo(() => ({
     rollDice, buyProperty, skipPurchase, endTurn, buyHouse,
     sellHouse, mortgageProperty, unmortgageProperty, payToLeaveJail,
+    useJailCard,
     submitAuctionBid, proposeTrade, acceptTrade, rejectTrade, cancelTrade,
+    tryPayDebt, concedeBankruptcy,
+    submitRouletteBet, passRoulette, submitTeleport, passTeleport,
   }), [
     rollDice, buyProperty, skipPurchase, endTurn, buyHouse,
     sellHouse, mortgageProperty, unmortgageProperty, payToLeaveJail,
+    useJailCard,
     submitAuctionBid, proposeTrade, acceptTrade, rejectTrade, cancelTrade,
+    tryPayDebt, concedeBankruptcy,
+    submitRouletteBet, passRoulette, submitTeleport, passTeleport,
   ]);
 
   const animating = Object.keys(animPositions).length > 0;
+
+  // ── RentToast detection (v1.1 Task 4) ──────────────────────────────────────
+  // Watch new log entries for `log.paidRent` and surface a local toast.
+  const [rentToast, setRentToast] = useState(null);
+  const lastSeenLogTs = useRef(0);
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine || !engine.log?.length) return;
+    // Scan only entries newer than the last one we processed.
+    const fresh = [];
+    for (const entry of engine.log) {
+      if (entry.ts <= lastSeenLogTs.current) break;
+      fresh.unshift(entry);
+    }
+    if (fresh.length === 0) return;
+    lastSeenLogTs.current = engine.log[0].ts;
+    for (const entry of fresh) {
+      if (entry.key !== 'log.paidRent') continue;
+      const { player: payerName, owner: ownerName, amount } = entry.vars;
+      const lastCell = engine.lastLandingCell;
+      // Derive perspective from current names. (Both sides see ALL rent
+      // events; each tints the toast based on whether they are payer or owner.)
+      const me = engine.players.find(p => p.id === myPlayerId);
+      const perspective = me && me.name === payerName ? 'payer'
+                        : me && me.name === ownerName ? 'owner'
+                        : 'spectator';
+      const cell = lastCell != null
+        ? engine.players.find(p => p.position === lastCell)?.position != null
+          ? engine.properties.get(lastCell)?.cell
+          : null
+        : null;
+      setRentToast({
+        payerName,
+        ownerName,
+        cellName: cell?.name ?? '',
+        amount,
+        houses: engine.properties.get(lastCell)?.houses ?? 0,
+        perspective,
+      });
+    }
+  }, [tick, myPlayerId]);
+  const dismissRentToast = useCallback(() => setRentToast(null), []);
 
   // ── Bankruptcy cinematic (Task 3) ─────────────────────────────────────────
   // When the game first enters GAME_OVER, drip-feed five lines into the log
@@ -361,5 +449,7 @@ export function useGame({ engine: initialEngine, roomCode, myPlayerId } = {}) {
     actions,
     cinematicLines,
     cinematicActive,
+    rentToast,
+    dismissRentToast,
   };
 }

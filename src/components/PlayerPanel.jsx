@@ -23,6 +23,11 @@ export default function PlayerPanel({
         <span className="player-balance">${player.money}</span>
         <span className="player-props">🏠 {ownedCount}</span>
         {player.jailTurns > 0 && <span className="player-jail">🚓</span>}
+        {player.jailFreeCard && (
+          <span className="player-jailcard" title={t('jailCard.useBtn')}>
+            {t('jailCard.indicator')}
+          </span>
+        )}
         {canTrade && (
           <button className="trade-btn" onClick={onTrade}>
             {t('trade.btn')}

@@ -173,6 +173,15 @@ export const en = {
     unmortgaged: '{player} redeemed {cell}: -${amount}',
     mortgageExpired: '{cell} mortgage expired — returned to the bank.',
     mortgageForfeit: "{player} didn't redeem {cell} in time — the bank takes it.",
+    debtBankrupt:   '{player} concedes — bankrupt.',
+    debtPaid:       '{player} settled the debt.',
+    jailCardEarned: '{player} got a get-out-of-jail card 🎫.',
+    jailCardUsed:   '{player} used the get-out-of-jail card.',
+    parkingPotPaid: '{player} landed on 🅿️ — collects the ${amount} jackpot.',
+    parkingPotEmpty: '{player} landed on 🅿️ — jackpot is empty.',
+    rouletteWon:    '{player} bet ${bet} on {nums} → rolled {roll} → +${payout}.',
+    rouletteLost:   '{player} bet ${bet} on {nums} → rolled {roll} → lost.',
+    teleportTo:     '{player} teleported to {cell} (paid ${fee}).',
     tradeProposed: '{player} proposes a trade.',
     tradeAccepted: '{player} accepted the trade.',
     tradeRejected: '{player} rejected the trade.',
@@ -181,6 +190,8 @@ export const en = {
     auctionPassed: 'Nobody bid — {cell} stays vacant.',
     bankHouseEmpty: 'No houses left in the bank.',
     bankHotelEmpty: 'No hotels left in the bank.',
+    rentToOwner:    '{cell} → {owner}: ${amount}',
+    rentFromOther:  '{cell} ← {payer}: +${amount}',
     thrownInJail: '{player} is thrown in jail!',
     justVisitingJail: '{player} is just visiting jail.',
     leftJail: '{player} left jail',
@@ -302,6 +313,7 @@ export const en = {
     closeBtn: 'Close',
     theme: {
       label: 'Theme',
+      auto: 'Auto',
       telegram: 'Telegram',
       light: 'Light',
       dark: 'Dark',
@@ -320,6 +332,96 @@ export const en = {
       study: 'STUDY',
     },
   },
+
+  mustPay: {
+    heading: 'Not enough money',
+    owesTo:  'Owes {creditor}',
+    owesBank: 'Owes the bank',
+    debtLabel: 'Debt:',
+    cashLabel: 'Cash:',
+    netLabel:  'Net worth:',
+    hint:    'Mortgage or sell, trade, or concede.',
+    sellMortgageBtn: 'Mortgage / sell',
+    tradeBtn:    'Trade',
+    concedeBtn:  'Concede 💀',
+    closeBtn:    'Close',
+    concedeConfirm: 'Really concede? Game ends.',
+  },
+
+  jailCard: {
+    indicator: '🎫',
+    useBtn: '🎫 Use card',
+    chance: {
+      classic: 'Get-out-of-jail card. Keep for later.',
+      custom:  'Lawyer-uncle says hi. Keep this card for a rainy day.',
+    },
+  },
+
+  parking: {
+    headingPicker: 'Free parking',
+    mode: {
+      garden:   '🌸 Japanese Garden',
+      jackpot:  '🎰 Jackpot',
+      roulette: '🎲 Roulette',
+      teleport: '🌀 Teleport',
+    },
+    modeDesc: {
+      garden:   'No event — just a break.',
+      jackpot:  'Taxes and fines pile up here. Landing collects them all.',
+      roulette: 'Place a bet → roll a die → +100% for 1 number, +50% for 2.',
+      teleport: 'Pay $100 to move to another side of the board.',
+    },
+    jackpotLabel: '🎰 Jackpot: ${amount}',
+  },
+
+  roulette: {
+    heading: 'Roulette',
+    intro: 'Bet on numbers (1–6). If the die lands on one of yours — you win.',
+    betLabel: 'Bet ($)',
+    pickLabel: 'Numbers',
+    payoutsHint: '1 num → ×2 · 2 → ×1.5 · 3 → ×1 · 4+ disallowed',
+    spinBtn: '🎲 Spin',
+    passBtn: 'Pass',
+    tooManyPicks: 'No more than 3 numbers',
+    needBet: 'Enter a bet',
+    needPick: 'Pick at least one number',
+  },
+
+  teleport: {
+    heading: 'Teleport',
+    intro: 'Pay ${fee} and pick a destination side. GO is not allowed.',
+    bottomSide: '⬇ Bottom row',
+    leftSide:   '⬅ Left side',
+    topSide:    '⬆ Top row',
+    rightSide:  '➡ Right side',
+    passBtn: 'Pass',
+  },
+
+  avatar: {
+    label: 'Piece',
+    autoOption: '🎲',
+    autoLabel: 'Auto',
+  },
+
+  stats: {
+    heading: 'Match statistics',
+    dice:    'Dice rolled: {rolls} (doubles: {doubles})',
+    avgRoll: 'Average roll: {avg}',
+    biggestRent:   'Biggest rent: ${amount} ({cell})',
+    propsBought:   'Properties bought: {n}',
+    housesBuilt:   'Houses built: {n}',
+    hotelsBuilt:   'Hotels built: {n}',
+    capitalChart:  'Capital over turns',
+    heatmapTitle:  'Most visited cells',
+    exportBtn:     '📸 Save summary',
+  },
+  history: {
+    heading: 'Recent games',
+    empty:   'No finished games yet.',
+    entry:   '{winner} beat {loser} · {turns} turns · {date}',
+  },
+
+  themeAuto: 'Auto',
 
   trade: {
     btn: 'Trade 🤝',

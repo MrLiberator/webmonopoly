@@ -43,10 +43,13 @@ function save(key, value) {
 }
 
 // Allowed values — used for validation on load.
-const THEMES        = ['telegram', 'light', 'dark'];
+const THEMES        = ['auto', 'telegram', 'light', 'dark'];
 const FONTSIZES     = ['small', 'normal', 'large'];
-const LANGUAGE_KEYS = Object.keys(LANGUAGES);  // ['uk', 'en']
+const LANGUAGE_KEYS = Object.keys(LANGUAGES);  // ['uk', 'en', 'rm']
 const BOARD_MODES   = [BOARD_MODE.CLASSIC, BOARD_MODE.CUSTOM];
+
+const HISTORY_KEY = 'gameHistory';   // localStorage key under LS_PREFIX
+const HISTORY_MAX = 10;
 
 function validated(value, allowed, fallback) {
   return allowed.includes(value) ? value : fallback;
@@ -55,6 +58,9 @@ function validated(value, allowed, fallback) {
 export function useSettings() {
   const [theme,     _setTheme]    = useState(() => validated(load('theme',    'telegram'), THEMES,    'telegram'));
   const [fontSize,  _setFontSize] = useState(() => validated(load('fontSize', 'normal'),   FONTSIZES, 'normal'));
+  // Avatar override — 'auto' means name-based via pieceForName, anything else
+  // is an explicit emoji picked on StartScreen.
+  const [piece,     _setPiece]    = useState(() => load('piece', 'auto'));
 
   // Language is owned by the i18n module (so `t()` stays reactive).
   // useLanguage subscribes us to its mutations and re-renders this hook.
@@ -73,8 +79,18 @@ export function useSettings() {
   );
 
   // Apply theme to <html data-theme="…">.
+  // 'auto' resolves live via prefers-color-scheme so a system-theme flip
+  // (mid-game) updates the UI without a reload.
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    if (theme !== 'auto') {
+      document.documentElement.setAttribute('data-theme', theme);
+      return;
+    }
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => document.documentElement.setAttribute('data-theme', mq.matches ? 'dark' : 'light');
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
   }, [theme]);
 
   // Apply font-size to <html data-font-size="…">.
@@ -87,6 +103,30 @@ export function useSettings() {
     save('theme', safe);
     _setTheme(safe);
   }, []);
+
+  const setPiece = useCallback((v) => {
+    const safe = (typeof v === 'string' && v.trim().length > 0) ? v : 'auto';
+    save('piece', safe);
+    _setPiece(safe);
+  }, []);
+
+  // Append a finished game to local history (v1.1 Task 10).
+  const appendGameHistory = useCallback((entry) => {
+    try {
+      const raw = load(HISTORY_KEY, '[]');
+      const prev = JSON.parse(raw);
+      const next = Array.isArray(prev) ? [entry, ...prev] : [entry];
+      save(HISTORY_KEY, JSON.stringify(next.slice(0, HISTORY_MAX)));
+    } catch { /* ignore */ }
+  }, []);
+
+  const gameHistory = (() => {
+    try {
+      const raw = load(HISTORY_KEY, '[]');
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  })();
 
   const setFontSize = useCallback((v) => {
     const safe = validated(v, FONTSIZES, 'normal');
@@ -134,5 +174,7 @@ export function useSettings() {
     boardMode, setBoardMode,
     greenSkin, setGreenSkin,
     unlocked, tryUnlock,
+    piece, setPiece,
+    appendGameHistory, gameHistory,
   };
 }

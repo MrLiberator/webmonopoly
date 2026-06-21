@@ -122,6 +122,15 @@ export const uk = {
     unmortgaged: '{player} викупив {cell} з застави: -${amount}',
     mortgageExpired: 'Застава {cell} прострочена — повернено банку.',
     mortgageForfeit: '{player} не викупив {cell} вчасно — банк забирає.',
+    debtBankrupt: '{player} здається — банкрут.',
+    debtPaid:     '{player} зміг розрахуватись.',
+    jailCardEarned: '{player} отримав картку звільнення з в\'язниці 🎫.',
+    jailCardUsed:   '{player} використав картку звільнення.',
+    parkingPotPaid: '{player} зайшов на 🅿️ — забирає джекпот ${amount}.',
+    parkingPotEmpty: '{player} зайшов на 🅿️ — у банку джекпоту порожньо.',
+    rouletteWon:  '{player} поставив ${bet} на {nums} → випало {roll} → +${payout}.',
+    rouletteLost: '{player} поставив ${bet} на {nums} → випало {roll} → програв.',
+    teleportTo:   '{player} телепортувався на {cell} (заплатив ${fee}).',
     tradeProposed: '{player} пропонує торгівлю.',
     tradeAccepted: '{player} прийняв торгівлю.',
     tradeRejected: '{player} відхилив торгівлю.',
@@ -130,6 +139,8 @@ export const uk = {
     auctionPassed: 'Ніхто не запропонував — {cell} залишається вільною.',
     bankHouseEmpty: 'Немає будинків у банку.',
     bankHotelEmpty: 'Немає готелів у банку.',
+    rentToOwner:    '{cell} → {owner}: ${amount}',
+    rentFromOther:  '{cell} ← {payer}: +${amount}',
     // Jail
     thrownInJail: "{player} потрапляє за грати!",
     justVisitingJail: "{player} просто проходить повз в'язницю.",
@@ -256,6 +267,7 @@ export const uk = {
     closeBtn: 'Закрити',
     theme: {
       label: 'Тема',
+      auto: 'Авто',
       telegram: 'Telegram',
       light: 'Світла',
       dark: 'Темна',
@@ -274,6 +286,104 @@ export const uk = {
       study: 'STUDY',
     },
   },
+
+  // ── «Не можу заплатити» модалка (Task 1) ─────────────────────────────────
+  mustPay: {
+    heading: 'Бракує грошей',
+    owesTo:  'Заборгував {creditor}',
+    owesBank: 'Заборгував банку',
+    debtLabel: 'Сума:',
+    cashLabel: 'Готівка:',
+    netLabel:  'Капітал:',
+    hint:    'Закладай або продай маєтки, запропонуй обмін, або здайся.',
+    sellMortgageBtn: 'Закласти / продати',
+    tradeBtn:    'Обмін',
+    concedeBtn:  'Здатися 💀',
+    closeBtn:    'Закрити',
+    concedeConfirm: 'Точно здатися? Гру не повернути.',
+  },
+
+  // ── Картка звільнення з в'язниці (Task 5) ────────────────────────────────
+  jailCard: {
+    indicator: '🎫',           // на PlayerPanel
+    useBtn: '🎫 Використати картку',
+    chance: {
+      classic: 'Звільнення з в\'язниці. Збережи для майбутнього.',
+      custom:  'Дядько-юрист передає привіт. Картка звільнення — на чорний день.',
+    },
+  },
+
+  // ── Парковка (Task 9) ────────────────────────────────────────────────────
+  parking: {
+    headingPicker: 'Безкоштовне паркування',
+    mode: {
+      garden:   '🌸 Японський Сад',
+      jackpot:  '🎰 Джекпот',
+      roulette: '🎲 Рулетка',
+      teleport: '🌀 Телепорт',
+    },
+    modeDesc: {
+      garden:   'Без подій — лише пауза.',
+      jackpot:  'Податки і штрафи накопичуються тут. Хто став — забирає все.',
+      roulette: 'Поставив ставку → кубик → +100% за 1 число, +50% за 2.',
+      teleport: 'За $100 переходиш на іншу сторону дошки.',
+    },
+    jackpotLabel: '🎰 Джекпот: ${amount}',
+  },
+
+  // ── Рулетка модалка ──────────────────────────────────────────────────────
+  roulette: {
+    heading: 'Рулетка',
+    intro: 'Постав на числа (1–6). Якщо кубик випаде серед обраних — виграш.',
+    betLabel: 'Ставка ($)',
+    pickLabel: 'Числа',
+    payoutsHint: '1 число → ×2 · 2 → ×1.5 · 3 → ×1 · 4+ заборонено',
+    spinBtn: '🎲 Крутити',
+    passBtn: 'Пропустити',
+    tooManyPicks: 'Не більше 3 чисел',
+    needBet: 'Введи ставку',
+    needPick: 'Вибери число',
+  },
+
+  // ── Телепорт модалка ────────────────────────────────────────────────────
+  teleport: {
+    heading: 'Телепорт',
+    intro: 'Заплати ${fee} і обери куди перейти. На СТАРТ не можна.',
+    bottomSide: '⬇ Низ дошки',
+    leftSide:   '⬅ Ліво дошки',
+    topSide:    '⬆ Верх дошки',
+    rightSide:  '➡ Право дошки',
+    passBtn: 'Пропустити',
+  },
+
+  // ── Аватарка ручного вибору ──────────────────────────────────────────────
+  avatar: {
+    label: 'Фішка',
+    autoOption: '🎲',  // підписувати «авто»
+    autoLabel: 'Авто',
+  },
+
+  // ── Кінець гри: статистика + історія ─────────────────────────────────────
+  stats: {
+    heading: 'Статистика партії',
+    dice:    'Кубиків кинуто: {rolls} (дублі: {doubles})',
+    avgRoll: 'Середній кидок: {avg}',
+    biggestRent:   'Найбільша оренда: ${amount} ({cell})',
+    propsBought:   'Куплено маєтків: {n}',
+    housesBuilt:   'Будинків побудовано: {n}',
+    hotelsBuilt:   'Готелів побудовано: {n}',
+    capitalChart:  'Капітал по ходах',
+    heatmapTitle:  'Найвідвідуваніші клітинки',
+    exportBtn:     '📸 Зберегти підсумок',
+  },
+  history: {
+    heading: 'Останні ігри',
+    empty:   'Поки що жодної завершеної партії.',
+    entry:   '{winner} переміг {loser} · {turns} ходів · {date}',
+  },
+
+  // ── Тема: додаємо «Авто» (Task 6) ────────────────────────────────────────
+  themeAuto: 'Авто',
 
   // ── Trade modal ───────────────────────────────────────────────────────────
   trade: {

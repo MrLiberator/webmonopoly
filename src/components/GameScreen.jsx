@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTelegram } from '../hooks/useTelegram.js';
 import { useSettings } from '../hooks/useSettings.js';
-import { PHASE } from '../game/GameEngine.js';
+import { PHASE, PARKING_MODE } from '../game/GameEngine.js';
+import { t } from '../i18n/index.js';
 import Board from './Board.jsx';
 import PlayerPanel from './PlayerPanel.jsx';
 import EventLog from './EventLog.jsx';
@@ -12,6 +13,10 @@ import SettingsPanel from './SettingsPanel.jsx';
 import TradeModal from './TradeModal.jsx';
 import TradeOfferModal from './TradeOfferModal.jsx';
 import AuctionModal from './AuctionModal.jsx';
+import MustPayModal from './MustPayModal.jsx';
+import RouletteModal from './RouletteModal.jsx';
+import TeleportModal from './TeleportModal.jsx';
+import RentToast from './RentToast.jsx';
 
 export default function GameScreen({
   engine,
@@ -21,6 +26,8 @@ export default function GameScreen({
   animating,
   animPositions,
   cinematicLines = [],
+  rentToast,
+  onDismissRentToast,
   actions,
 }) {
   const { haptic, notify } = useTelegram();
@@ -80,6 +87,7 @@ export default function GameScreen({
       <div className="board-wrap">
         <Board
           engine={engine}
+          myPlayerId={myPlayerId}
           animPositions={animPositions}
           onCellTap={(cellIndex) => setModalCell(cellIndex)}
         >
@@ -101,6 +109,7 @@ export default function GameScreen({
           skipPurchase:   wrapAction(actions.skipPurchase, 'light'),
           endTurn:        wrapAction(actions.endTurn, 'light'),
           payToLeaveJail: wrapAction(actions.payToLeaveJail, 'medium'),
+          useJailCard:    wrapAction(actions.useJailCard, 'success'),
         }}
       />
 
@@ -170,6 +179,53 @@ export default function GameScreen({
           }}
         />
       )}
+
+      {/* MUST_PAY — current player must liquidate or concede (v1.1 Task 1) */}
+      {engine.phase === PHASE.MUST_PAY && engine.debt && (
+        <MustPayModal
+          engine={engine}
+          myPlayerId={myPlayerId}
+          onOpenSellMortgage={() => {
+            // Open the modal on a property the indebted player owns — pick first.
+            const owned = engine.ownedBy(myPlayerId);
+            if (owned[0]) setModalCell(owned[0].cellIndex);
+          }}
+          onOpenTrade={() => setShowTradeForm(true)}
+          onTryPay={() => { haptic('success'); actions.tryPayDebt(); }}
+          onConcede={() => { haptic('warning'); actions.concedeBankruptcy(); }}
+        />
+      )}
+
+      {/* Roulette (v1.1 Task 9c) */}
+      {engine.pendingRoulette && (
+        <RouletteModal
+          engine={engine}
+          myPlayerId={myPlayerId}
+          onSpin={(bet, picks) => { haptic('medium'); actions.submitRouletteBet(bet, picks); }}
+          onPass={() => { haptic('light'); actions.passRoulette(); }}
+        />
+      )}
+
+      {/* Teleport (v1.1 Task 9d) */}
+      {engine.pendingTeleport && (
+        <TeleportModal
+          engine={engine}
+          myPlayerId={myPlayerId}
+          greenSkin={settings.greenSkin}
+          onPick={(targetIndex) => { haptic('medium'); actions.submitTeleport(targetIndex); }}
+          onPass={() => { haptic('light'); actions.passTeleport(); }}
+        />
+      )}
+
+      {/* Jackpot pool indicator (v1.1 Task 9b) — bottom of board */}
+      {engine.parkingMode === PARKING_MODE.JACKPOT && engine.parkingPot > 0 && (
+        <div className="jackpot-pill">
+          {t('parking.jackpotLabel', { amount: engine.parkingPot })}
+        </div>
+      )}
+
+      {/* Rent toast (v1.1 Task 4) — auto-dismissing slide-in */}
+      <RentToast toast={rentToast} onDismiss={onDismissRentToast} />
     </div>
   );
 }

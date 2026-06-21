@@ -214,6 +214,27 @@
   font-weight: 500;
 }
 
+/* ── My-monopoly subtle gold ring (v1.1 Task 3) ─────────────────────────── */
+
+.cell-inner.cell-my-monopoly {
+  box-shadow: inset 0 0 0 1px rgba(244, 185, 66, 0.45);
+}
+
+/* ── Capital chart + heatmap (v1.1 Task 10) ─────────────────────────────── */
+
+.capital-chart,
+.heatmap-board {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.capital-chart {
+  height: auto;
+  color: var(--text);
+}
+
 /* ── Cinematic log rows (Task 3 — bankruptcy credits) ────────────────────── */
 
 .log-row.log-cinematic {

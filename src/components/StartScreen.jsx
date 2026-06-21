@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { t } from '../i18n/index.js';
 import { useSettings } from '../hooks/useSettings.js';
 import { BOARD_MODE } from '../game/Board.js';
+import { PIECE_PALETTE } from '../game/Player.js';
 
 export default function StartScreen({ onCreate, onJoin, errorKey, defaultName = '' }) {
   const settings = useSettings();
-  const { boardMode, setBoardMode, unlocked, tryUnlock } = settings;
+  const { boardMode, setBoardMode, unlocked, tryUnlock, piece, setPiece } = settings;
 
   const [name, setName] = useState(defaultName);
   const [code, setCode] = useState('');
@@ -19,13 +20,13 @@ export default function StartScreen({ onCreate, onJoin, errorKey, defaultName = 
 
   const create = async () => {
     setBusy(true);
-    try { await onCreate(name, boardMode); } finally { setBusy(false); }
+    try { await onCreate(name, boardMode, piece); } finally { setBusy(false); }
   };
 
   const join = async () => {
     if (!code.trim()) return;
     setBusy(true);
-    try { await onJoin(code, name); } finally { setBusy(false); }
+    try { await onJoin(code, name, piece); } finally { setBusy(false); }
   };
 
   const pickCustom = () => {
@@ -103,6 +104,29 @@ export default function StartScreen({ onCreate, onJoin, errorKey, defaultName = 
           onChange={(e) => setName(e.target.value)}
           maxLength={20}
         />
+
+        {/* Avatar picker (Task 8) — 'auto' = name-based via Player.pieceForName */}
+        <div className="avatar-picker">
+          <span className="setting-label">{t('avatar.label')}</span>
+          <div className="avatar-row">
+            <button
+              className={`avatar-btn${piece === 'auto' ? ' selected' : ''}`}
+              onClick={() => setPiece('auto')}
+              title={t('avatar.autoLabel')}
+            >
+              {t('avatar.autoOption')}
+            </button>
+            {PIECE_PALETTE.map(emoji => (
+              <button
+                key={emoji}
+                className={`avatar-btn${piece === emoji ? ' selected' : ''}`}
+                onClick={() => setPiece(emoji)}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <button className="primary block" onClick={create} disabled={busy}>
           {busy ? t('start.connecting') : t('start.createBtn')}

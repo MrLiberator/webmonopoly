@@ -5,6 +5,7 @@
  */
 
 import { CELLS } from '../game/Board.js';
+import { ownsFullGroup, groupHasMortgage } from '../game/Property.js';
 import Cell from './Cell.jsx';
 
 // Each cell maps to a (col, row) in an 11×11 grid (1-indexed).
@@ -28,7 +29,7 @@ function cellEdge(i) {
   return 'right';
 }
 
-export default function Board({ engine, animPositions = {}, onCellTap, children }) {
+export default function Board({ engine, myPlayerId, animPositions = {}, onCellTap, children }) {
   // Visual position may be overridden mid-hop by useGame's animation state.
   const visualPos = (p) => animPositions[p.id] ?? p.position;
 
@@ -40,6 +41,10 @@ export default function Board({ engine, animPositions = {}, onCellTap, children 
         const property = engine.properties.get(cell.i);
         const owner = property ? engine.playerById(property.ownerId) : null;
         const playersHere = engine.players.filter(p => visualPos(p) === cell.i);
+        // Subtle gold border on every cell of MY monopoly (no mortgages) — Task 3.
+        const isMyMonopoly = myPlayerId != null && cell.color &&
+          ownsFullGroup(cell.i, engine.properties, myPlayerId) &&
+          !groupHasMortgage(cell.i, engine.properties);
         return (
           <div
             key={cell.i}
@@ -55,6 +60,7 @@ export default function Board({ engine, animPositions = {}, onCellTap, children 
               mortgaged={property?.mortgaged ?? false}
               mortgageTurnsLeft={property?.mortgageTurnsLeft ?? 0}
               playersHere={playersHere}
+              isMyMonopoly={isMyMonopoly}
             />
           </div>
         );

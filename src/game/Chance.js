@@ -52,6 +52,8 @@ const CLASSIC_DECK = [
   { id: 'neighbours',     textKey: 'chance.card15', effect: { type: 'moneyFromOther', amount: 100 } },
   // 16. Business trip → skip next turn
   { id: 'business_trip',  textKey: 'chance.card16', effect: { type: 'skipNextTurn' } },
+  // 17. Get-out-of-jail-free — stored on the player, used later
+  { id: 'jail_free',      textKey: 'jailCard.chance.classic', effect: { type: 'keepJailCard' } },
 ];
 
 const CUSTOM_DECK = [
@@ -87,6 +89,8 @@ const CUSTOM_DECK = [
   { id: 'cust_bday_other',  textKey: 'chance.custom.card15', effect: { type: 'moneyToOther',   amount: 100 } },
   // 16. GTR won't start — skip next turn
   { id: 'cust_gtr_dead',    textKey: 'chance.custom.card16', effect: { type: 'skipNextTurn' } },
+  // 17. Get-out-of-jail-free — stored on the player, used later
+  { id: 'cust_jail_free',   textKey: 'jailCard.chance.custom',  effect: { type: 'keepJailCard' } },
 ];
 
 export const CHANCE_DECKS = {

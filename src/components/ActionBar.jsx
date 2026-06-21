@@ -19,8 +19,12 @@ import { cellAt, isBuyable } from '../game/Board.js';
 export default function ActionBar({ engine, isMyTurn, rolling, animating, actions }) {
   const player = engine.current();
 
-  // During any animation OR while a trade / auction modal is up — freeze.
-  const blocking = rolling || animating || engine.pendingTrade || engine.pendingAuction;
+  // During any animation OR while a blocking modal is up — freeze.
+  const blocking =
+    rolling || animating ||
+    engine.pendingTrade || engine.pendingAuction ||
+    engine.pendingRoulette || engine.pendingTeleport ||
+    engine.phase === PHASE.MUST_PAY;
   if (blocking) {
     return (
       <footer className="actionbar">
@@ -40,6 +44,7 @@ export default function ActionBar({ engine, isMyTurn, rolling, animating, action
   if (engine.phase === PHASE.ROLL) {
     if (player.isInJail()) {
       const canPay = player.money >= engine.jail.fee;
+      const hasCard = !!player.jailFreeCard;
       return (
         <footer className="actionbar">
           <button className="primary" onClick={actions.rollDice}>
@@ -48,6 +53,11 @@ export default function ActionBar({ engine, isMyTurn, rolling, animating, action
           {canPay && (
             <button onClick={actions.payToLeaveJail}>
               {t('actions.payJail')}
+            </button>
+          )}
+          {hasCard && (
+            <button onClick={actions.useJailCard}>
+              {t('jailCard.useBtn')}
             </button>
           )}
         </footer>

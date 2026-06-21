@@ -266,6 +266,92 @@
   margin: 6px 0;
 }
 
+/* ── Must-Pay modal (v1.1 Task 1) ────────────────────────────────────────── */
+
+.must-pay-modal {
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 16px;
+  gap: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.must-pay-modal .debt-amount {
+  color: var(--danger);
+  font-variant-numeric: tabular-nums;
+}
+
+button.danger {
+  background: var(--danger);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ── Roulette modal (v1.1 Task 9c) ───────────────────────────────────────── */
+
+.roulette-modal {
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 16px;
+  gap: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.roulette-picks {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.pick-btn {
+  padding: 10px 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  background: var(--bg-3);
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+}
+
+.pick-btn.selected {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── Teleport modal (v1.1 Task 9d) ───────────────────────────────────────── */
+
+.teleport-modal {
+  padding: 16px;
+  gap: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.teleport-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.teleport-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.teleport-side-label {
+  font-weight: 700;
+}
+
+.teleport-side-cell {
+  font-size: 0.85rem;
+  opacity: 0.8;
+  margin-top: 2px;
+}
+
 /* ── Fan comment (custom theme — bottom of property card) ─────────────────── */
 
 .fan-comment {

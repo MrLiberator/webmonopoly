@@ -10,10 +10,25 @@ export const PLAYER_COLORS = ['#4fc3f7', '#ef5350'];
 // Default pieces used in classic mode (and as fallback in custom mode).
 export const DEFAULT_PIECES = ['🦊', '🐧'];
 
-// Hidden easter-egg: any name containing one of these gets the cat token.
-const CAT_WORDS   = ['кіт', 'кішка', 'киця', 'кошеня', 'котик', 'cat', 'kitty'];
-const DENYS_WORDS = ['denys', 'денис'];
-const TANYA_WORDS = ['tanya', 'таня', 'тетяна', 'татяна'];
+// ── Easter-egg name → piece map (Task 8) ───────────────────────────────────
+// Case-insensitive SUBSTRING match against the player's display name.
+// Order matters — first rule that matches wins.
+// Substrings work across languages (Ukrainian / English / Romansh / mixed).
+const PIECE_RULES = [
+  // Cats — hidden Easter egg, never advertised in the UI
+  { piece: '🐱',  words: ['кіт', 'кішка', 'киця', 'кошеня', 'котик', 'cat', 'kitty', 'мяу', 'мур'] },
+  { piece: '🥤',  words: ['denys', 'денис', 'ден', 'den', 'діня'] },
+  { piece: '👑',  words: ['tanya', 'таня', 'тетяна', 'татяна', 'tannya', 'tvvorcha', 'tvorcha'] },
+  { piece: '🐶',  words: ['dog', 'пес', 'песик', 'барбос', 'puppy'] },
+  { piece: '🐉',  words: ['dragon', 'дракон', 'змій', 'drago'] },
+  { piece: '🏴‍☠️', words: ['pirate', 'пірат', 'корсар', 'pirat'] },
+  { piece: '🥷',  words: ['ninja', 'ніндзя', 'шиноbi', 'shinobi', 'нінжа'] },
+  { piece: '🧙',  words: ['wizard', 'маг', 'чарівник', 'mage'] },
+  { piece: '👸',  words: ['princess', 'принцеса', 'королева', 'queen'] },
+  { piece: '🤴',  words: ['king', 'король', 'rei'] },
+  { piece: '👻',  words: ['ghost', 'привид', 'фантом'] },
+  { piece: '🤖',  words: ['robot', 'робот', 'bot'] },
+];
 
 /**
  * Pick a player piece based on display name.
@@ -21,19 +36,22 @@ const TANYA_WORDS = ['tanya', 'таня', 'тетяна', 'татяна'];
  * Only the custom ("🥤 Наша Монополія") mode triggers name-based assignment;
  * pass { enabled: false } for the classic mode to keep the fallback piece.
  *
- * Rules (custom mode):
- *   - Cat easter egg wins over anything: кіт/кішка/cat/etc → 🐱  (never exposed in UI)
- *   - Otherwise: Denys → 🥤, Tanya → 👑
- *   - Anything else → `fallback`
+ * Match rule: case-insensitive substring against any rule's `words` list.
+ * First match wins. Cats trump everything (kept first in PIECE_RULES).
  */
 export function pieceForName(name, fallback = '🙂', { enabled = true } = {}) {
   if (!enabled || !name) return fallback;
   const lower = String(name).toLowerCase().trim();
-  if (CAT_WORDS.some(w => lower.includes(w)))   return '🐱';
-  if (DENYS_WORDS.some(w => lower.includes(w))) return '🥤';
-  if (TANYA_WORDS.some(w => lower.includes(w))) return '👑';
+  for (const { piece, words } of PIECE_RULES) {
+    if (words.some(w => lower.includes(w))) return piece;
+  }
   return fallback;
 }
+
+// Manual avatar palette for the StartScreen picker (Task 8, second half).
+// Always shown — name-based piece is the default; tapping one of these
+// overrides it for the next created/joined game.
+export const PIECE_PALETTE = ['🦊', '🐧', '🐱', '🥤', '👑', '🐶', '🐉', '🥷'];
 
 export class Player {
   constructor({ id, name, color, piece, money, startPosition = 0 }) {
@@ -47,6 +65,8 @@ export class Player {
     this.bankrupt = false;
     // Chance card "business trip" sets this to skip the player's next roll.
     this.skipNextTurn = false;
+    // Holds a single get-out-of-jail-free card from the Chance deck (Task 5).
+    this.jailFreeCard = false;
   }
 
   isInJail() {
@@ -94,6 +114,7 @@ export class Player {
       jailTurns: this.jailTurns,
       bankrupt: this.bankrupt,
       skipNextTurn: this.skipNextTurn,
+      jailFreeCard: this.jailFreeCard,
     };
   }
 
@@ -109,6 +130,7 @@ export class Player {
     p.jailTurns = data.jailTurns ?? 0;
     p.bankrupt = data.bankrupt ?? false;
     p.skipNextTurn = data.skipNextTurn ?? false;
+    p.jailFreeCard = data.jailFreeCard ?? false;
     return p;
   }
 }

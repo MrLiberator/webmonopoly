@@ -110,6 +110,15 @@ export const rm = {
     unmortgaged: '{player} ha retratg {cell} da la sypoteca: -${amount}',
     mortgageExpired: 'Sypoteca da {cell} scadida — rendì a la banca.',
     mortgageForfeit: "{player} n'ha betg retratg {cell} a temp — la banca prenda.",
+    debtBankrupt:   '{player} sa renda — bancrut.',
+    debtPaid:       '{player} ha pajà la debita.',
+    jailCardEarned: '{player} ha survegnì ina carta da liberaziun 🎫.',
+    jailCardUsed:   '{player} ha duvrà la carta da liberaziun.',
+    parkingPotPaid: '{player} è arrivà sin 🅿️ — prenda il jackpot da ${amount}.',
+    parkingPotEmpty: '{player} è arrivà sin 🅿️ — il jackpot è vid.',
+    rouletteWon:    '{player} ha mess ${bet} sin {nums} → {roll} → +${payout}.',
+    rouletteLost:   '{player} ha mess ${bet} sin {nums} → {roll} → ha pers.',
+    teleportTo:     '{player} è teletransportà sin {cell} (ha pajà ${fee}).',
     tradeProposed: '{player} propona in barat.',
     tradeAccepted: '{player} ha acceptà il barat.',
     tradeRejected: '{player} ha refusà il barat.',
@@ -118,6 +127,8 @@ export const rm = {
     auctionPassed: 'Nagin ha purschì — {cell} resta libra.',
     bankHouseEmpty: 'Naginas chasas en la banca.',
     bankHotelEmpty: 'Nagins hotels en la banca.',
+    rentToOwner:    '{cell} → {owner}: ${amount}',
+    rentFromOther:  '{cell} ← {payer}: +${amount}',
     thrownInJail: '{player} vegn tratg en praschun!',
     justVisitingJail: '{player} visita be la praschun.',
     leftJail: '{player} ha bandunà la praschun',
@@ -233,6 +244,7 @@ export const rm = {
     closeBtn: 'Serrar',
     theme: {
       label: 'Tema',
+      auto: 'Auto',
       telegram: 'Telegram',
       light: 'Cler',
       dark: 'Stgir',
@@ -251,6 +263,96 @@ export const rm = {
       study: 'STUDY',
     },
   },
+
+  mustPay: {
+    heading: 'Betg avunda daners',
+    owesTo:  'Ha debit envers {creditor}',
+    owesBank: 'Ha debit envers la banca',
+    debtLabel: 'Debita:',
+    cashLabel: 'Daners:',
+    netLabel:  'Buntad netta:',
+    hint:    'Sypotechescha u venda, baratta, u sa renda.',
+    sellMortgageBtn: 'Sypotecar / vender',
+    tradeBtn:    'Barat',
+    concedeBtn:  'Sa render 💀',
+    closeBtn:    'Serrar',
+    concedeConfirm: 'Propi sa render? Il gieu finescha.',
+  },
+
+  jailCard: {
+    indicator: '🎫',
+    useBtn: '🎫 Duvrar la carta',
+    chance: {
+      classic: 'Carta da liberaziun. Conservescha la per pli tard.',
+      custom:  'Il barba advocat saglida. Conservescha la per dis stgirs.',
+    },
+  },
+
+  parking: {
+    headingPicker: 'Parcadi gratuit',
+    mode: {
+      garden:   '🌸 Curtin Giapunais',
+      jackpot:  '🎰 Jackpot',
+      roulette: '🎲 Roulette',
+      teleport: '🌀 Teletransport',
+    },
+    modeDesc: {
+      garden:   'Nagut capita — be ina paus.',
+      jackpot:  'Taglias e multas s’accumuleschan qua. Tgi che arriva, prenda tut.',
+      roulette: 'Metta in scumess → bettar in cube → +100% per 1, +50% per 2.',
+      teleport: 'Paja $100 per midar al’autra vart da la tavla.',
+    },
+    jackpotLabel: '🎰 Jackpot: ${amount}',
+  },
+
+  roulette: {
+    heading: 'Roulette',
+    intro: 'Metta sin numers (1–6). Sche il cube monstra in tes — gudognas.',
+    betLabel: 'Scumess ($)',
+    pickLabel: 'Numers',
+    payoutsHint: '1 num → ×2 · 2 → ×1.5 · 3 → ×1 · 4+ betg pussaivel',
+    spinBtn: '🎲 Bettar',
+    passBtn: 'Pass',
+    tooManyPicks: 'Maximalmain 3 numers',
+    needBet: 'Indichescha in scumess',
+    needPick: 'Tscherna almain in numer',
+  },
+
+  teleport: {
+    heading: 'Teletransport',
+    intro: 'Paja ${fee} e tscherna ina vart. START n’è betg pussaivel.',
+    bottomSide: '⬇ Vart bass',
+    leftSide:   '⬅ Vart sanestra',
+    topSide:    '⬆ Vart aut',
+    rightSide:  '➡ Vart dretg',
+    passBtn: 'Pass',
+  },
+
+  avatar: {
+    label: 'Figura',
+    autoOption: '🎲',
+    autoLabel: 'Auto',
+  },
+
+  stats: {
+    heading: 'Statistica da la partida',
+    dice:    'Cubes bettads: {rolls} (dubels: {doubles})',
+    avgRoll: 'Media: {avg}',
+    biggestRent:   'Pli gronda tschains: ${amount} ({cell})',
+    propsBought:   'Proprietads cumpradas: {n}',
+    housesBuilt:   'Chasas construidas: {n}',
+    hotelsBuilt:   'Hotels construids: {n}',
+    capitalChart:  'Buntad tras ils turns',
+    heatmapTitle:  'Chasas pli visitadas',
+    exportBtn:     '📸 Salvar resumen',
+  },
+  history: {
+    heading: 'Davosas partidas',
+    empty:   'Anc nagina partida finida.',
+    entry:   '{winner} ha gudagnà cunter {loser} · {turns} turns · {date}',
+  },
+
+  themeAuto: 'Auto',
 
   trade: {
     btn: 'Barat 🤝',

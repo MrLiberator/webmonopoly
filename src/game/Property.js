@@ -103,7 +103,10 @@ export function computeRent(cellIndex, properties, payerId, diceTotal) {
       const p = properties.get(i);
       return p && p.ownerId === property.ownerId && !p.mortgaged;
     });
-    return monopoly ? ladder[0] * 2 : ladder[0];
+    // v1.1 economy: solo properties pay HALF the original base; collecting
+    // the full color group (no mortgages) restores the previous monopoly rate.
+    // Houses + hotels (only buildable with monopoly) use the original ladder.
+    return monopoly ? ladder[0] : Math.max(1, Math.floor(ladder[0] / 2));
   }
 
   if (cell.type === CELL_TYPE.RAILROAD) {

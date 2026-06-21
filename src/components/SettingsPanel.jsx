@@ -8,7 +8,7 @@
 import { t } from '../i18n/index.js';
 import { BOARD_MODE, GREEN_SKIN_KEYS } from '../game/Board.js';
 
-const THEMES    = ['telegram', 'light', 'dark'];
+const THEMES    = ['auto', 'telegram', 'light', 'dark'];
 const FONTSIZES = ['small', 'normal', 'large'];
 
 export default function SettingsPanel({ settings, boardMode, onClose }) {

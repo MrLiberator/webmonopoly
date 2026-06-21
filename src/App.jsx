@@ -51,31 +51,37 @@ export default function App() {
   // Pending creator info — held until RoomSettings confirms.
   const [pendingName,      setPendingName]      = useState(null);
   const [pendingBoardMode, setPendingBoardMode] = useState(BOARD_MODE.CLASSIC);
+  const [pendingPiece,     setPendingPiece]     = useState('auto');
 
   const localId = useTelegramOrBrowserId(user);
 
   // ── Create flow (2 steps) ──────────────────────────────────────────────────
 
   /** Step 1: store the player name + chosen board mode, then show room settings. */
-  const handleWantCreate = useCallback((displayName, boardMode = BOARD_MODE.CLASSIC) => {
+  const handleWantCreate = useCallback((displayName, boardMode = BOARD_MODE.CLASSIC, piece = 'auto') => {
     setErrorKey(null);
     setPendingName(displayName || 'P1');
     setPendingBoardMode(boardMode);
+    setPendingPiece(piece);
     setStage('room-settings');
   }, []);
 
   /** Step 2: user confirmed room settings → actually create the room. */
-  const handleCreateConfirm = useCallback(async ({ startCorner, startMoney }) => {
+  const handleCreateConfirm = useCallback(async ({ startCorner, startMoney, parkingMode }) => {
     setErrorKey(null);
     try {
       const meId = localId || cryptoLikeId();
+      // Manual avatar override beats name-based; "auto" → DEFAULT_PIECES[0]
+      // and the engine's pieceForName fills it in when boardMode === custom.
+      const p1Piece = (pendingPiece && pendingPiece !== 'auto') ? pendingPiece : DEFAULT_PIECES[0];
       const engine = GameEngine.newGame({
-        p1: { id: meId, name: pendingName, color: PLAYER_COLORS[0], piece: DEFAULT_PIECES[0] },
+        p1: { id: meId, name: pendingName, color: PLAYER_COLORS[0], piece: p1Piece },
         p2: { id: 0,    name: '…',        color: PLAYER_COLORS[1], piece: DEFAULT_PIECES[1] },
         startMoney,
         goBonus: GO_BONUS,
         startCorner,
         boardMode: pendingBoardMode,
+        parkingMode,
       });
       engine.phase = PHASE.WAITING;
       const code = await createRoom(engine.toJSON());
@@ -88,25 +94,27 @@ export default function App() {
       setErrorKey('start.errorCreate');
       setStage('start');
     }
-  }, [localId, pendingName, pendingBoardMode]);
+  }, [localId, pendingName, pendingBoardMode, pendingPiece]);
 
   // ── Join flow ──────────────────────────────────────────────────────────────
 
-  const handleJoin = useCallback(async (code, displayName) => {
+  const handleJoin = useCallback(async (code, displayName, manualPiece = 'auto') => {
     setErrorKey(null);
     try {
       const room = await fetchRoom(code.trim().toUpperCase());
       const state = room.state;
       const meId = localId || cryptoLikeId();
       const joinName = displayName || 'P2';
-      // In custom mode the joiner's piece is name-derived (cat / Denys / Tanya);
-      // otherwise keep whatever the creator set (default 🐧).
+      // Manual avatar wins. Otherwise: in custom mode → name-derived; else
+      // keep whatever the creator pre-set (default 🐧).
       const useNameBased = state.boardMode === BOARD_MODE.CUSTOM;
-      const piece = pieceForName(
-        joinName,
-        state.players[1]?.piece || DEFAULT_PIECES[1],
-        { enabled: useNameBased }
-      );
+      const piece = (manualPiece && manualPiece !== 'auto')
+        ? manualPiece
+        : pieceForName(
+            joinName,
+            state.players[1]?.piece || DEFAULT_PIECES[1],
+            { enabled: useNameBased }
+          );
       state.players[1] = {
         ...state.players[1],
         id:    meId,
@@ -191,6 +199,7 @@ function PlayingShell({ roomCode, myPlayerId, initialState, onFinished, onNewGam
     engine: liveEngine,
     isMyTurn, rolling, animating, animPositions, actions,
     cinematicLines, cinematicActive,
+    rentToast, dismissRentToast,
   } = useGame({ engine, roomCode, myPlayerId });
 
   if (!liveEngine) return null;
@@ -217,6 +226,8 @@ function PlayingShell({ roomCode, myPlayerId, initialState, onFinished, onNewGam
       animating={animating}
       animPositions={animPositions}
       cinematicLines={cinematicLines}
+      rentToast={rentToast}
+      onDismissRentToast={dismissRentToast}
       actions={actions}
     />
   );
