@@ -13,7 +13,11 @@ const FONTSIZES = ['small', 'normal', 'large'];
 
 export default function SettingsPanel({ settings, boardMode, onClose }) {
   const { theme, setTheme, fontSize, setFontSize, greenSkin, setGreenSkin } = settings;
-  const showGreenSkin = boardMode === BOARD_MODE.CUSTOM;
+  // boardMode prop reflects the engine's active mode (when inside a game);
+  // outside a game we fall back to the local preference so the user can
+  // pre-configure their green skin before creating the next custom room.
+  const effectiveMode = boardMode ?? settings.boardMode;
+  const showGreenSkin = effectiveMode === BOARD_MODE.CUSTOM;
 
   return (
     <div className="modal-backdrop" onClick={onClose}>

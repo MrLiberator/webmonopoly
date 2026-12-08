@@ -63,6 +63,7 @@ export async function fetchRoom(code) {
 
 export async function pushState(code, state) {
   if (!isSupabaseConfigured) throw new Error('supabase-not-configured');
+  if (!state || typeof state !== 'object') throw new Error('invalid-state');
   const { error } = await supabase
     .from('rooms')
     .update({ state, updated_at: new Date().toISOString() })
@@ -81,7 +82,11 @@ export function subscribeToRoom(code, onState) {
     .on(
       'postgres_changes',
       { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `code=eq.${code}` },
-      payload => onState(payload.new.state)
+      payload => {
+        // Defensive: a malformed broadcast must not crash the React tree.
+        const next = payload?.new?.state;
+        if (next) onState(next);
+      }
     )
     .subscribe();
   return () => supabase.removeChannel(channel);

@@ -48,11 +48,6 @@ export function pieceForName(name, fallback = '🙂', { enabled = true } = {}) {
   return fallback;
 }
 
-// Manual avatar palette for the StartScreen picker (Task 8, second half).
-// Always shown — name-based piece is the default; tapping one of these
-// overrides it for the next created/joined game.
-export const PIECE_PALETTE = ['🦊', '🐧', '🐱', '🥤', '👑', '🐶', '🐉', '🥷'];
-
 export class Player {
   constructor({ id, name, color, piece, money, startPosition = 0 }) {
     this.id = id;

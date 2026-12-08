@@ -199,31 +199,139 @@ export const GREEN_SKINS = {
 стартовому екрані — далі тема доступна постійно (зберігається в localStorage
 браузера).
 
-## MVP scope
+## Features (v1.1)
 
-Implemented:
-- Room create/join via 6-char codes (Supabase Realtime sync)
-- Dice + doubles (3 doubles → jail)
-- Movement, passing GO bonus
-- Property purchase, rent collection
-- Houses and hotels with full rent ladder
-- Chance card deck (shuffle + cycle)
-- Jail (pay $50 or roll doubles to escape)
-- Bankruptcy detection + winner screen
+### Core game
+- 2-player real-time sync via Supabase Realtime + 6-char room codes
+- Dice + doubles (3 in a row → jail), token hops cell-by-cell at 150 ms each
+- Property purchase, rent, GO bonus, jail mechanics
+- Houses + hotels with even-build / even-sell rule
+- House/hotel bank caps (32 / 12 in circulation)
+- Bankruptcy detection with cinematic credits before WinnerScreen
 
-Added in v0.2 (custom theme release):
-- Switchable board theme («🎩 Класична» ↔ «🥤 Наша») locked behind unlock code
-- 16-card custom chance deck with `{currentPlayer}`/`{otherPlayer}` placeholders
-- Fan-comments on property cards (italics at the bottom)
-- Green-group skin selector (Міста / Телефони / Ноутбуки)
-- Mortgage system (50% in / 55% out, forfeits after 10 rounds)
-- Even-build / even-sell rule enforcement
-- Dice rolling animation
-- Settings panel (theme, font size, language, green skin)
-- Room settings (starting corner, starting money)
+### Mortgage (Task 1, reworked)
+- Mortgage = 50% of price in cash
+- Redemption = 75% (raised from earlier 55%)
+- 5-turn countdown — decrements at the start of every owner's turn
+- Counter visible on the board cell + in the property modal as "ЗАСТАВА 4/3/…"
+- On expiry: property returns to the bank automatically
 
-Not yet:
-- Auctions
-- Trading between players
-- Statistics / profiles
-- Multiple languages (architecture is ready, only `uk.js` populated)
+### "Can't pay" instead of insta-bankruptcy (v1.1 Task 1)
+- When a forced charge can't be covered, game enters `PHASE.MUST_PAY`
+- Modal lets the player: mortgage/sell, propose a trade, or concede
+- Standard rules on concede: unmortgaged properties → creditor; mortgaged → bank; cash → creditor
+
+### Trade
+- "Торгівля 🤝" button on your own panel during your turn
+- Two-sided modal: pick cash + properties on each side
+- Recipient sees offer modal with Accept / Reject
+- Mortgaged & built-up properties are excluded from trades
+
+### Auction
+- Skipping a buyable property triggers an auction (engine sets `pendingAuction`)
+- Both players bid via the AuctionModal; pass = 0
+- Minimum bid: $10. Highest valid bid wins.
+
+### Get-out-of-jail-free card
+- One card seeded in each Chance deck (classic + custom)
+- Shown as 🎫 next to the player's name when held
+- In jail → ActionBar offers "🎫 Використати картку" instead of $50
+
+### Free-parking variants (Task 9 — pick in RoomSettings)
+- 🌸 **Японський Сад** — default, no effect
+- 🎰 **Джекпот** — taxes + fines accumulate, whoever lands collects all
+- 🎲 **Рулетка** — bet on 1–3 of 6 numbers (×2 / ×1.5 / ×1); roll one die
+- 🌀 **Телепорт** — pay $100 to jump to the first cell of another side
+
+### Statistics + replay value (Task 10)
+- WinnerScreen shows: dice rolled / doubles / avg, biggest rent, builds, capital chart, cell heatmap
+- Capital chart = inline SVG line per player over turns
+- Heatmap = mini 11×11 board with orange-intensity by visit count
+- Export PNG via canvas + SVG `foreignObject` (no html2canvas dep)
+- Last 10 games saved to localStorage (`webmonopoly:gameHistory`)
+
+### Custom theme
+- 🥤 «Наша Монополія» — locked behind code **22837**
+- Unlock persists in `localStorage:webmonopoly:unlocked`
+- Custom deck with `{currentPlayer}`/`{otherPlayer}` placeholders
+- Fan-comments on property cards (italic, bottom)
+- Green-group skin selector — Міста / Телефони / Ноутбуки (live switch in ⚙️)
+
+### Easter-egg avatars
+- Piece is derived from the player's name (case-insensitive substring):
+  - Денис / den → 🥤   Таня / tannya → 👑
+  - кіт / cat / мяу → 🐱  (hidden, never advertised in UI)
+  - dragon / маг / wizard / ninja / pirate / robot / ghost / king / princess / dog — full table in `src/game/Player.js`
+- Multi-language matching (Ukrainian / English / Romansh / Latin)
+
+### Settings (gear ⚙️ top-right, every screen)
+- Theme: Auto (follows `prefers-color-scheme` live) / Telegram / Light / Dark
+- Font size: Small / Normal / Large — propagates via `rem` everywhere
+- Language: 🇺🇦 Українська / 🇬🇧 English (Study mode with vocabulary tooltips) / Rumantsch
+- Green-skin selector (only when in custom mode)
+
+### Production hardening
+- ErrorBoundary at the app root with friendly Ukrainian fallback + reload button
+- Supabase write retries with exponential backoff (3 attempts: 0/500/1500 ms)
+- Realtime subscription guards malformed payloads
+- Stale rooms (> 24 h) auto-cleaned on app load
+- Build: ~478 KB JS / 140 KB gzip / 17 KB CSS
+
+## Бекапи
+
+Free-tier Supabase ставить проєкт на паузу після ~7 днів неактивності і
+видаляє його через ~90 днів повної неактивності. Щоб дані не пропали:
+
+```bash
+npm run backup
+```
+
+Скрипт читає `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` з `.env.local`,
+тягне всю таблицю `rooms` і пише `backups/rooms-YYYY-MM-DD_HH-mm-ss.json`.
+Якщо проєкт спить — спочатку «Resume project» у Supabase Dashboard
+(потім ~1-2 хв до підняття), тоді знов запусти бекап.
+
+`backups/` додано в `.gitignore` — файли локальні, не йдуть у git.
+
+## Production deploy
+
+```bash
+npm run build         # zero errors expected
+npx vercel deploy --prod
+```
+
+Env vars required on Vercel (and in local `.env.local`):
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+- `VITE_GO_BONUS` (optional, defaults to 200)
+
+Vite bakes env values at build time, so re-deploy after changing them.
+
+## Repo layout (v1.1)
+
+```
+src/
+  game/
+    Board.js, Player.js, Property.js, Chance.js, Dice.js, Jail.js, Bank.js, GameEngine.js
+  hooks/
+    useGame.js, useSettings.js, useTelegram.js
+  i18n/
+    index.js, uk.js, en.js, rm.js, vocabulary.js
+  sync/
+    supabase.js, room.js
+  components/
+    App-screens: StartScreen, RoomSettings, WaitingScreen, GameScreen, WinnerScreen
+    Board: Board, Cell
+    HUD: PlayerPanel, EventLog, DiceDisplay, ActionBar
+    Modals: PropertyModal, TradeModal, TradeOfferModal, AuctionModal, MustPayModal,
+            RouletteModal, TeleportModal, SettingsPanel
+    Stats: CapitalChart, HeatmapBoard
+    Misc: RentToast, TextWithVocab, ErrorBoundary
+  styles/
+    theme.css, layout.css, board.css, modal.css
+```
+
+## Versions
+
+- **v1.0** (May 2026) — "Наша Монополія" base release. Bot launcher + 2-player web app + Supabase sync + 16-card custom deck.
+- **v1.1** (June 2026) — Halved economy, MUST_PAY phase, jail-free card, parking variants, statistics + capital chart + heatmap + PNG export, expanded easter-egg avatars, monopoly highlight, rent toast, auto theme, app-level settings gear, ErrorBoundary, production hardening.

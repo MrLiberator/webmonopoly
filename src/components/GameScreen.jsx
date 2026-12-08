@@ -9,7 +9,6 @@ import EventLog from './EventLog.jsx';
 import DiceDisplay from './DiceDisplay.jsx';
 import ActionBar from './ActionBar.jsx';
 import PropertyModal from './PropertyModal.jsx';
-import SettingsPanel from './SettingsPanel.jsx';
 import TradeModal from './TradeModal.jsx';
 import TradeOfferModal from './TradeOfferModal.jsx';
 import AuctionModal from './AuctionModal.jsx';
@@ -33,7 +32,6 @@ export default function GameScreen({
   const { haptic, notify } = useTelegram();
   const settings = useSettings();
   const [modalCell,     setModalCell]     = useState(null);
-  const [showSettings,  setShowSettings]  = useState(false);
   const [showTradeForm, setShowTradeForm] = useState(false);
 
   const wrapAction = (fn, hapticStyle = 'light') => async (...args) => {
@@ -75,13 +73,6 @@ export default function GameScreen({
             onTrade={() => setShowTradeForm(true)}
           />
         ))}
-        <button
-          className="settings-btn"
-          aria-label="Налаштування"
-          onClick={() => setShowSettings(true)}
-        >
-          ⚙️
-        </button>
       </header>
 
       <div className="board-wrap">
@@ -125,14 +116,6 @@ export default function GameScreen({
           onSellHouse={(idx)   => { haptic('medium'); actions.sellHouse(idx); }}
           onMortgage={(idx)    => { haptic('light');  actions.mortgageProperty(idx); }}
           onUnmortgage={(idx)  => { haptic('medium'); actions.unmortgageProperty(idx); }}
-        />
-      )}
-
-      {showSettings && (
-        <SettingsPanel
-          settings={settings}
-          boardMode={engine.boardMode}
-          onClose={() => setShowSettings(false)}
         />
       )}
 

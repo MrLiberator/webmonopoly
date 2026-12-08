@@ -95,6 +95,7 @@ export const en = {
     errorCreate: "Couldn't create the game.",
     noSupabase:
       'Supabase is not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local.',
+    settingsHint: 'You can change this in settings ⚙️ at the top-right.',
   },
 
   // ── Room settings ─────────────────────────────────────────────────────────

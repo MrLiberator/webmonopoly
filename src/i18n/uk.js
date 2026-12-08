@@ -44,6 +44,7 @@ export const uk = {
     errorCreate: 'Не вдалося створити гру.',
     noSupabase:
       'Supabase ще не налаштовано. Заповни VITE_SUPABASE_URL та VITE_SUPABASE_ANON_KEY у .env.local.',
+    settingsHint: 'Можна змінити в налаштуваннях ⚙️ у правому верхньому кутку.',
   },
 
   // ── Room settings (shown after «Створити гру», before waiting) ────────────

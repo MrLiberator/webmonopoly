@@ -23,12 +23,22 @@ import WaitingScreen from './components/WaitingScreen.jsx';
 import RoomSettings from './components/RoomSettings.jsx';
 import GameScreen from './components/GameScreen.jsx';
 import WinnerScreen from './components/WinnerScreen.jsx';
+import SettingsPanel from './components/SettingsPanel.jsx';
+import { useSettings } from './hooks/useSettings.js';
 
 const GO_BONUS = Number(import.meta.env.VITE_GO_BONUS) || 200;
 
 export default function App() {
   // Subscribing here means a language switch re-renders the entire tree.
   useLanguage();
+
+  // Floating settings gear is mounted at the App level so it's reachable
+  // from every screen (StartScreen / RoomSettings / Waiting / GameScreen).
+  // Inside a game we still need the engine's boardMode to gate the
+  // green-skin selector — see PlayingShell for that wiring; here we
+  // pass `null` boardMode so it just hides the green-skin row.
+  const settings = useSettings();
+  const [showSettings, setShowSettings] = useState(false);
 
   // Task 8 — silently nuke rooms older than 24 hours, once per session.
   useEffect(() => {
@@ -51,35 +61,32 @@ export default function App() {
   // Pending creator info — held until RoomSettings confirms.
   const [pendingName,      setPendingName]      = useState(null);
   const [pendingBoardMode, setPendingBoardMode] = useState(BOARD_MODE.CLASSIC);
-  const [pendingPiece,     setPendingPiece]     = useState('auto');
 
   const localId = useTelegramOrBrowserId(user);
 
   // ── Create flow (2 steps) ──────────────────────────────────────────────────
 
   /** Step 1: store the player name + chosen board mode, then show room settings. */
-  const handleWantCreate = useCallback((displayName, boardMode = BOARD_MODE.CLASSIC, piece = 'auto') => {
+  const handleWantCreate = useCallback((displayName, boardMode = BOARD_MODE.CLASSIC) => {
     setErrorKey(null);
     setPendingName(displayName || 'P1');
     setPendingBoardMode(boardMode);
-    setPendingPiece(piece);
     setStage('room-settings');
   }, []);
 
   /** Step 2: user confirmed room settings → actually create the room. */
-  const handleCreateConfirm = useCallback(async ({ startCorner, startMoney, parkingMode }) => {
+  const handleCreateConfirm = useCallback(async ({ startMoney, parkingMode }) => {
     setErrorKey(null);
     try {
       const meId = localId || cryptoLikeId();
-      // Manual avatar override beats name-based; "auto" → DEFAULT_PIECES[0]
-      // and the engine's pieceForName fills it in when boardMode === custom.
-      const p1Piece = (pendingPiece && pendingPiece !== 'auto') ? pendingPiece : DEFAULT_PIECES[0];
+      // Piece is derived from the player's name (see Player.pieceForName).
+      // DEFAULT_PIECES are the fallback when no name pattern matches.
       const engine = GameEngine.newGame({
-        p1: { id: meId, name: pendingName, color: PLAYER_COLORS[0], piece: p1Piece },
+        p1: { id: meId, name: pendingName, color: PLAYER_COLORS[0], piece: DEFAULT_PIECES[0] },
         p2: { id: 0,    name: '…',        color: PLAYER_COLORS[1], piece: DEFAULT_PIECES[1] },
         startMoney,
         goBonus: GO_BONUS,
-        startCorner,
+        // startCorner defaults to GO (0) in the engine — selector removed in cleanup
         boardMode: pendingBoardMode,
         parkingMode,
       });
@@ -90,31 +97,30 @@ export default function App() {
       setInit(engine.toJSON());
       setStage('waiting');
     } catch (err) {
-      console.error(err);
+      // Capture the actual message so production can diagnose Supabase errors.
+      console.error('handleCreateConfirm failed:', err);
+      const msg = err?.message || err?.error_description || err?.toString?.() || 'unknown';
       setErrorKey('start.errorCreate');
+      // Expose raw error to window for production debugging.
+      if (typeof window !== 'undefined') window.__lastCreateError = { msg, err };
       setStage('start');
     }
-  }, [localId, pendingName, pendingBoardMode, pendingPiece]);
+  }, [localId, pendingName, pendingBoardMode]);
 
   // ── Join flow ──────────────────────────────────────────────────────────────
 
-  const handleJoin = useCallback(async (code, displayName, manualPiece = 'auto') => {
+  const handleJoin = useCallback(async (code, displayName) => {
     setErrorKey(null);
     try {
       const room = await fetchRoom(code.trim().toUpperCase());
       const state = room.state;
       const meId = localId || cryptoLikeId();
       const joinName = displayName || 'P2';
-      // Manual avatar wins. Otherwise: in custom mode → name-derived; else
-      // keep whatever the creator pre-set (default 🐧).
-      const useNameBased = state.boardMode === BOARD_MODE.CUSTOM;
-      const piece = (manualPiece && manualPiece !== 'auto')
-        ? manualPiece
-        : pieceForName(
-            joinName,
-            state.players[1]?.piece || DEFAULT_PIECES[1],
-            { enabled: useNameBased }
-          );
+      // Piece is derived from name regardless of board mode (v1.1 cleanup).
+      const piece = pieceForName(
+        joinName,
+        state.players[1]?.piece || DEFAULT_PIECES[1],
+      );
       state.players[1] = {
         ...state.players[1],
         id:    meId,
@@ -152,44 +158,56 @@ export default function App() {
     return <div className="loading">…</div>;
   }
 
-  if (!isSupabaseConfigured) {
-    return <StartScreen onCreate={() => {}} onJoin={() => {}} errorKey="start.noSupabase" />;
-  }
+  const screen = (!isSupabaseConfigured)
+    ? <StartScreen onCreate={() => {}} onJoin={() => {}} errorKey="start.noSupabase" />
+    : stage === 'start'
+      ? <StartScreen
+          onCreate={handleWantCreate}
+          onJoin={handleJoin}
+          errorKey={errorKey}
+          defaultName={user?.first_name || ''}
+        />
+    : stage === 'room-settings'
+      ? <RoomSettings onConfirm={handleCreateConfirm} />
+    : stage === 'waiting'
+      ? <WaitingScreen code={roomCode} />
+    : <PlayingShell
+        roomCode={roomCode}
+        myPlayerId={myPlayerId}
+        initialState={initialState}
+        onFinished={() => setStage('finished')}
+        onNewGame={() => {
+          setStage('start');
+          setRoomCode(null);
+          setMyId(null);
+          setInit(null);
+          setPendingName(null);
+        }}
+      />;
 
-  if (stage === 'start') {
-    return (
-      <StartScreen
-        onCreate={handleWantCreate}
-        onJoin={handleJoin}
-        errorKey={errorKey}
-        defaultName={user?.first_name || ''}
-      />
-    );
-  }
-
-  if (stage === 'room-settings') {
-    return <RoomSettings onConfirm={handleCreateConfirm} />;
-  }
-
-  if (stage === 'waiting') {
-    return <WaitingScreen code={roomCode} />;
-  }
-
-  // 'playing' or 'finished' — hand off to PlayingShell.
   return (
-    <PlayingShell
-      roomCode={roomCode}
-      myPlayerId={myPlayerId}
-      initialState={initialState}
-      onFinished={() => setStage('finished')}
-      onNewGame={() => {
-        setStage('start');
-        setRoomCode(null);
-        setMyId(null);
-        setInit(null);
-        setPendingName(null);
-      }}
-    />
+    <>
+      {screen}
+
+      {/* Floating settings gear — always reachable, every screen.
+          Sits at z-index below modal-backdrop (100) so blocking modals
+          intentionally hide it during forced decisions. */}
+      <button
+        className="settings-fab"
+        aria-label="Налаштування"
+        onClick={() => setShowSettings(true)}
+      >
+        ⚙️
+      </button>
+
+      {showSettings && (
+        <SettingsPanel
+          settings={settings}
+          boardMode={null}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
+    </>
   );
 }
 

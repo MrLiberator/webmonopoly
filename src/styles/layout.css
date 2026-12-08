@@ -234,21 +234,30 @@
   position: relative;
 }
 
-.settings-btn {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  width: 32px;
-  height: 32px;
+/* App-level floating settings gear (always visible — z-index sits below
+   .modal-backdrop=100 so forced modals intentionally hide it). */
+.settings-fab {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  right: calc(8px + env(safe-area-inset-right));
+  width: 36px;
+  height: 36px;
   padding: 0;
   font-size: 1.3rem;
-  background: transparent;
-  border: none;
+  background: var(--bg-2);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 10;
+  z-index: 70;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+[data-theme="light"] .settings-fab {
+  border-color: rgba(0, 0, 0, 0.08);
+  background: #ffffff;
 }
 
 /* ── RoomSettings + SettingsPanel shared ─────────────────────────────────── */

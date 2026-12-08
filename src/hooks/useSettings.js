@@ -58,9 +58,6 @@ function validated(value, allowed, fallback) {
 export function useSettings() {
   const [theme,     _setTheme]    = useState(() => validated(load('theme',    'telegram'), THEMES,    'telegram'));
   const [fontSize,  _setFontSize] = useState(() => validated(load('fontSize', 'normal'),   FONTSIZES, 'normal'));
-  // Avatar override — 'auto' means name-based via pieceForName, anything else
-  // is an explicit emoji picked on StartScreen.
-  const [piece,     _setPiece]    = useState(() => load('piece', 'auto'));
 
   // Language is owned by the i18n module (so `t()` stays reactive).
   // useLanguage subscribes us to its mutations and re-renders this hook.
@@ -102,12 +99,6 @@ export function useSettings() {
     const safe = validated(v, THEMES, 'telegram');
     save('theme', safe);
     _setTheme(safe);
-  }, []);
-
-  const setPiece = useCallback((v) => {
-    const safe = (typeof v === 'string' && v.trim().length > 0) ? v : 'auto';
-    save('piece', safe);
-    _setPiece(safe);
   }, []);
 
   // Append a finished game to local history (v1.1 Task 10).
@@ -174,7 +165,6 @@ export function useSettings() {
     boardMode, setBoardMode,
     greenSkin, setGreenSkin,
     unlocked, tryUnlock,
-    piece, setPiece,
     appendGameHistory, gameHistory,
   };
 }

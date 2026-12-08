@@ -38,6 +38,7 @@ export const rm = {
     errorCreate: 'N’hai betg pudì crear il gieu.',
     noSupabase:
       'Supabase n’è anc betg configurà. Stgaffa VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY en .env.local.',
+    settingsHint: 'Ti pos midar quai en la configuraziun ⚙️ sin la dretga survart.',
   },
 
   roomSettings: {

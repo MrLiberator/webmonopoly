@@ -14,8 +14,7 @@
  * in a tappable token that pops a small EN/Romansh tooltip.
  */
 
-import { useEffect, useRef, useState } from 'react';
-import { t, isStudyMode } from '../i18n/index.js';
+import { t } from '../i18n/index.js';
 import {
   CELL_TYPE,
   COLOR_HEX,

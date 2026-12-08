@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { t } from '../i18n/index.js';
 import { useSettings } from '../hooks/useSettings.js';
 import CapitalChart from './CapitalChart.jsx';

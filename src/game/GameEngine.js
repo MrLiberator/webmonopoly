@@ -184,11 +184,11 @@ export class GameEngine {
   }) {
     setActiveBoard(boardMode); // swap CELLS before anything else reads them
 
-    // In custom mode pieces are derived from display name (cat easter egg, Denys, Tanya);
-    // in classic mode pieces are whatever the caller supplied (🦊 / 🐧).
-    const useNameBased = boardMode === BOARD_MODE.CUSTOM;
-    const p1Piece = pieceForName(p1.name, p1.piece, { enabled: useNameBased });
-    const p2Piece = pieceForName(p2.name, p2.piece, { enabled: useNameBased });
+    // Piece is always derived from display name (v1.1 cleanup — no manual override).
+    // Names that don't match any pattern fall back to whatever the caller passed
+    // in (the DEFAULT_PIECES from App.jsx — 🦊 for P1, 🐧 for P2).
+    const p1Piece = pieceForName(p1.name, p1.piece);
+    const p2Piece = pieceForName(p2.name, p2.piece);
 
     const players = [
       new Player({
@@ -456,7 +456,8 @@ export class GameEngine {
   /** Decide whether the turn continues (double) or moves to END_TURN. */
   _afterLanding() {
     if (this.phase === PHASE.GAME_OVER) return;
-    if (this.phase === PHASE.BUY) return; // wait for buy/skip
+    if (this.phase === PHASE.BUY) return;     // wait for buy/skip
+    if (this.phase === PHASE.MUST_PAY) return; // wait for debt resolution
     if (this.dice.isDouble() && !this.current().isInJail()) {
       this.phase = PHASE.ROLL; // extra roll
     } else {
@@ -800,9 +801,16 @@ export class GameEngine {
       }
     }
 
-    // Swap.
-    for (const idx of t.fromProps) this.properties.get(idx).ownerId = to.id;
-    for (const idx of t.toProps)   this.properties.get(idx).ownerId = from.id;
+    // Swap (defensive: re-validation above is the gate; null guards here
+    // protect against any race where a property changed between checks).
+    for (const idx of t.fromProps) {
+      const p = this.properties.get(idx);
+      if (p) p.ownerId = to.id;
+    }
+    for (const idx of t.toProps) {
+      const p = this.properties.get(idx);
+      if (p) p.ownerId = from.id;
+    }
     // Net cash transfer.
     if (t.fromCash > 0) this.bank.transfer(from, to, t.fromCash);
     if (t.toCash   > 0) this.bank.transfer(to, from, t.toCash);
@@ -1116,7 +1124,7 @@ export class GameEngine {
    * is owed (null = bank). After paying back, the creditor receives it.
    */
   _checkBankruptcy(player, events, creditor = null) {
-    if (player.money > 0) return;
+    if (player.money >= 0) return;  // solvent (incl. exactly $0) — no debt
     // Already in MUST_PAY → leave the existing debt context as-is.
     if (this.phase === PHASE.MUST_PAY && this.debt && this.debt.playerId === player.id) return;
     this.debt = {
@@ -1248,7 +1256,7 @@ export class GameEngine {
       round: data.round ?? 1,
       boardMode,
     });
-    for (const p of data.properties) {
+    for (const p of (data.properties || [])) {
       engine.properties.set(p.cellIndex, Property.fromJSON(p));
     }
     engine.currentPlayerIndex = data.currentPlayerIndex;

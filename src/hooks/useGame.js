@@ -72,14 +72,26 @@ export function useGame({ engine: initialEngine, roomCode, myPlayerId } = {}) {
     bump();
   }, [bump, seedPrevPositions]);
 
-  // After a local mutation, sync to Supabase.
+  // After a local mutation, sync to Supabase with exponential backoff.
+  // 3 attempts at 0/500ms/1500ms — survives transient network blips without
+  // letting the local engine drift from the remote state.
   const syncOut = useCallback(async () => {
     if (!roomCode || !engineRef.current) return;
+    const snapshot = engineRef.current.toJSON();
+    remoteWriteInFlight.current = true;
     try {
-      remoteWriteInFlight.current = true;
-      await pushState(roomCode, engineRef.current.toJSON());
-    } catch (err) {
-      console.error('Failed to push state to Supabase:', err);
+      let lastErr = null;
+      for (const delay of [0, 500, 1500]) {
+        if (delay) await new Promise(r => setTimeout(r, delay));
+        try {
+          await pushState(roomCode, snapshot);
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      if (lastErr) console.error('Supabase push failed after 3 attempts:', lastErr);
     } finally {
       remoteWriteInFlight.current = false;
     }
