@@ -5,10 +5,10 @@
 
 import { BOARD_SIZE, JAIL_POSITION } from './Board.js';
 
-export const PLAYER_COLORS = ['#4fc3f7', '#ef5350'];
+export const PLAYER_COLORS = ['#4fc3f7', '#ef5350', '#66bb6a', '#ffb74d'];
 
 // Default pieces used in classic mode (and as fallback in custom mode).
-export const DEFAULT_PIECES = ['🦊', '🐧'];
+export const DEFAULT_PIECES = ['🦊', '🐧', '🐸', '🦉'];
 
 // ── Easter-egg name → piece map (Task 8) ───────────────────────────────────
 // Case-insensitive SUBSTRING match against the player's display name.

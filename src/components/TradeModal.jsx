@@ -29,7 +29,10 @@ export default function TradeModal({
   onCancel,
 }) {
   const me = engine.playerById(myPlayerId);
-  const opponent = engine.players.find(p => p.id !== myPlayerId);
+  // 3–4 players: choose who to trade with (defaults to the next player).
+  const partners = engine.players.filter(p => !p.bankrupt && p.id !== myPlayerId);
+  const [partnerId, setPartnerId] = useState(partners[0]?.id ?? null);
+  const opponent = partners.find(p => p.id === partnerId) || partners[0];
   const boardMode = engine.boardMode ?? BOARD_MODE.CLASSIC;
 
   const ownedByMe       = useMemo(() => tradeableProps(engine, me?.id),       [engine, me?.id]);
@@ -62,6 +65,20 @@ export default function TradeModal({
     <div className="modal-backdrop" onClick={onCancel}>
       <div className="modal trade-modal" onClick={(e) => e.stopPropagation()}>
         <h2 className="modal-title">{t('trade.heading')} 🤝</h2>
+
+        {partners.length > 1 && (
+          <div className="setting-options trade-partners">
+            {partners.map(p => (
+              <button
+                key={p.id}
+                className={`option-btn${p.id === opponent?.id ? ' selected' : ''}`}
+                onClick={() => { setPartnerId(p.id); setToIds(new Set()); setToCash(0); }}
+              >
+                {p.piece} {p.name}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="trade-grid">
           {/* MINE */}
@@ -119,6 +136,7 @@ export default function TradeModal({
               setSubmitError(false);
               setSubmitting(true);
               const ok = await onPropose({
+                toId: opponent?.id,
                 fromCash: Number(fromCash) || 0,
                 toCash:   Number(toCash)   || 0,
                 fromProps: [...fromIds],

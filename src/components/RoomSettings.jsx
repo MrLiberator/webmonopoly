@@ -11,7 +11,7 @@ import { PARKING_MODE, PARKING_MODES_LIST } from '../game/GameEngine.js';
 
 const MONEY_OPTIONS = [1000, 1500, 2000, 3000];
 
-export default function RoomSettings({ onConfirm }) {
+export default function RoomSettings({ onConfirm, onBack }) {
   const [money,  setMoney]  = useState(1500);
   const [parking, setParking] = useState(PARKING_MODE.GARDEN);
 
@@ -53,6 +53,11 @@ export default function RoomSettings({ onConfirm }) {
           <p className="hint small">{t(`parking.modeDesc.${parking}`)}</p>
         </div>
 
+        {onBack && (
+          <button className="secondary block" onClick={onBack}>
+            {t('roomSettings.backBtn')}
+          </button>
+        )}
         <button
           className="primary block"
           onClick={() => onConfirm({
@@ -60,7 +65,7 @@ export default function RoomSettings({ onConfirm }) {
             parkingMode: parking,
           })}
         >
-          {t('roomSettings.continueBtn')}
+          {t('roomSettings.startBtn')}
         </button>
       </div>
     </div>

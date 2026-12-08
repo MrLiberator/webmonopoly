@@ -11,7 +11,11 @@
 import { useEffect, useState, useCallback } from 'react';
 
 function getTg() {
-  return typeof window !== 'undefined' ? window.Telegram?.WebApp ?? null : null;
+  if (typeof window === 'undefined') return null;
+  const tg = window.Telegram?.WebApp ?? null;
+  // The SDK object exists even in a plain browser if the script was loaded;
+  // only treat it as Telegram when it actually carries launch data.
+  return tg && tg.initData ? tg : null;
 }
 
 export function useTelegram() {

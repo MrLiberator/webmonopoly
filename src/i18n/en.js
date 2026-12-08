@@ -85,7 +85,13 @@ export const en = {
   // ── Start screen ──────────────────────────────────────────────────────────
   start: {
     heading: 'Monopoly',
-    subheading: 'Start a new game or join with a code',
+    subheading: 'A game for 2–4 players on one device',
+    playersLabel: 'Players',
+    playerDefault: 'Player {n}',
+    addPlayer: '+ Add player',
+    removePlayer: 'Remove player',
+    hotseatHint: 'Take turns passing the phone around. The game saves automatically.',
+    continueBtn: 'Continue',
     createBtn: 'Create game',
     codePlaceholder: 'Game code',
     joinBtn: 'Join',
@@ -93,8 +99,6 @@ export const en = {
     connecting: 'Connecting…',
     errorJoin: "Couldn't join. Check the code.",
     errorCreate: "Couldn't create the game.",
-    noSupabase:
-      'Supabase is not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local.',
     settingsHint: 'You can change this in settings ⚙️ at the top-right.',
   },
 
@@ -109,6 +113,15 @@ export const en = {
     startMoneyLabel: 'Starting cash',
     goBonus: 'GO bonus',
     continueBtn: 'Continue',
+    startBtn: 'Start game',
+    backBtn: 'Back',
+  },
+
+  // ── Hot-seat game chrome ──────────────────────────────────────────────────
+  game: {
+    newGameBtn: 'New game',
+    newGameConfirm: 'Start a new game? The current game will be deleted.',
+    passDevice: 'Pass the device to {player}',
   },
 
   // ── Waiting room ──────────────────────────────────────────────────────────
@@ -301,6 +314,7 @@ export const en = {
     heading: 'Game over',
     youWon: 'You won! 🏆',
     youLost: 'Not this time.',
+    hotseatWon: '{player} wins! 🏆',
     newGameBtn: 'New game',
     netWorth: 'Net worth',
     rounds: 'Rounds played',

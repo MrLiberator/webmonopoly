@@ -28,7 +28,7 @@ export const rm = {
 
   start: {
     heading: 'Monopoly',
-    subheading: 'Cumenza in nov gieu u sa collia cun in code',
+    subheading: 'In gieu per 2–4 giugaders sin in apparat',
     createBtn: 'Crear gieu',
     codePlaceholder: 'Code dal gieu',
     joinBtn: 'Sa colliar',
@@ -36,8 +36,6 @@ export const rm = {
     connecting: 'S’entelliand…',
     errorJoin: 'N’hai betg pudì sa colliar. Controllescha il code.',
     errorCreate: 'N’hai betg pudì crear il gieu.',
-    noSupabase:
-      'Supabase n’è anc betg configurà. Stgaffa VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY en .env.local.',
     settingsHint: 'Ti pos midar quai en la configuraziun ⚙️ sin la dretga survart.',
   },
 

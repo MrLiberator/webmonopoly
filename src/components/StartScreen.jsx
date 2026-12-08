@@ -6,13 +6,19 @@ import { BOARD_MODE } from '../game/Board.js';
 // Quick-pick themes on the start screen (the full set lives in SettingsPanel).
 const QUICK_THEMES = ['auto', 'light', 'dark'];
 
-export default function StartScreen({ onCreate, onJoin, errorKey, defaultName = '' }) {
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 4;
+
+/**
+ * StartScreen — hot-seat setup: everybody plays on this one device.
+ * Pick the board, how many players (2–4) and their names, then continue
+ * to RoomSettings (starting cash + parking variant).
+ */
+export default function StartScreen({ onContinue, defaultName = '' }) {
   const settings = useSettings();
   const { boardMode, setBoardMode, unlocked, tryUnlock, theme, setTheme } = settings;
 
-  const [name, setName] = useState(defaultName);
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [names, setNames] = useState([defaultName, '']);
 
   // Inline unlock-code field — visible only while the user is trying to switch
   // to "Наша" but the browser isn't unlocked yet.
@@ -20,15 +26,17 @@ export default function StartScreen({ onCreate, onJoin, errorKey, defaultName = 
   const [unlockCode, setUnlockCode]   = useState('');
   const [unlockError, setUnlockError] = useState(false);
 
-  const create = async () => {
-    setBusy(true);
-    try { await onCreate(name, boardMode); } finally { setBusy(false); }
-  };
+  const setNameAt = (idx, value) =>
+    setNames(prev => prev.map((n, i) => (i === idx ? value : n)));
+  const addPlayer = () =>
+    setNames(prev => (prev.length < MAX_PLAYERS ? [...prev, ''] : prev));
+  const removePlayer = (idx) =>
+    setNames(prev => (prev.length > MIN_PLAYERS ? prev.filter((_, i) => i !== idx) : prev));
 
-  const join = async () => {
-    if (!code.trim()) return;
-    setBusy(true);
-    try { await onJoin(code, name); } finally { setBusy(false); }
+  const proceed = () => {
+    const finalNames = names.map((n, i) =>
+      n.trim() || t('start.playerDefault', { n: i + 1 }));
+    onContinue(finalNames, boardMode);
   };
 
   const pickCustom = () => {
@@ -98,14 +106,35 @@ export default function StartScreen({ onCreate, onJoin, errorKey, defaultName = 
           )}
         </div>
 
-        <input
-          type="text"
-          className="input-block"
-          placeholder={t('start.yourNamePlaceholder')}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={20}
-        />
+        <div className="setting-group">
+          <div className="setting-label">{t('start.playersLabel')}</div>
+          {names.map((n, idx) => (
+            <div className="row player-name-row" key={idx}>
+              <input
+                type="text"
+                placeholder={t('start.playerDefault', { n: idx + 1 })}
+                value={n}
+                onChange={(e) => setNameAt(idx, e.target.value)}
+                maxLength={20}
+              />
+              {names.length > MIN_PLAYERS && (
+                <button
+                  aria-label={t('start.removePlayer')}
+                  title={t('start.removePlayer')}
+                  onClick={() => removePlayer(idx)}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          ))}
+          {names.length < MAX_PLAYERS && (
+            <button className="secondary block" onClick={addPlayer}>
+              {t('start.addPlayer')}
+            </button>
+          )}
+          <p className="hint small">{t('start.hotseatHint')}</p>
+        </div>
 
         {/* Quick theme picker — full set + greenSkin etc. lives behind the gear */}
         <div className="setting-group">
@@ -124,24 +153,10 @@ export default function StartScreen({ onCreate, onJoin, errorKey, defaultName = 
           <p className="hint small">{t('start.settingsHint')}</p>
         </div>
 
-        <button className="primary block" onClick={create} disabled={busy}>
-          {busy ? t('start.connecting') : t('start.createBtn')}
+        <button className="primary block" onClick={proceed}>
+          {t('start.continueBtn')}
         </button>
 
-        <div className="row">
-          <input
-            type="text"
-            placeholder={t('start.codePlaceholder')}
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            maxLength={8}
-          />
-          <button onClick={join} disabled={busy || !code.trim()}>
-            {t('start.joinBtn')}
-          </button>
-        </div>
-
-        {errorKey && <p className="error">{t(errorKey)}</p>}
       </div>
     </div>
   );

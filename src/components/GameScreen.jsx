@@ -61,6 +61,18 @@ export default function GameScreen({
 
   return (
     <div className="app">
+      {/* Hot-seat: when someone other than the current player must decide
+          (trade offer, auction bid), tell the table who takes the device. */}
+      {engine.phase !== PHASE.GAME_OVER && myPlayerId != null &&
+        myPlayerId !== engine.current().id && (() => {
+          const actor = engine.playerById(myPlayerId);
+          return actor ? (
+            <div className="handoff-pill" style={{ borderColor: actor.color }}>
+              {t('game.passDevice', { player: `${actor.piece} ${actor.name}` })}
+            </div>
+          ) : null;
+        })()}
+
       <header className="hud">
         {engine.players.map((p) => (
           <PlayerPanel
@@ -153,6 +165,7 @@ export default function GameScreen({
       {/* Auction — both players bid */}
       {pendingAuction && (
         <AuctionModal
+          key={myPlayerId}
           engine={engine}
           myPlayerId={myPlayerId}
           greenSkin={settings.greenSkin}

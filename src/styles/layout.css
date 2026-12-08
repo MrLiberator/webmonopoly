@@ -458,3 +458,33 @@
   font-size: 0.85rem;
   margin: 4px 0 0;
 }
+
+/* ── Hot-seat chrome ───────────────────────────────────────────────────── */
+
+/* "New game" sits just left of the settings gear. */
+.settings-fab.newgame-fab {
+  right: calc(52px + env(safe-area-inset-right));
+  font-size: 1.1rem;
+}
+
+/* "Pass the device to …" banner shown while another player must decide. */
+.handoff-pill {
+  margin: 6px 8px 0;
+  padding: 6px 10px;
+  border: 2px solid var(--accent, #4fc3f7);
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  text-align: center;
+  font-weight: 600;
+}
+
+.player-name-row {
+  margin-bottom: 6px;
+}
+.player-name-row input {
+  flex: 1;
+}
+
+.trade-partners {
+  margin-bottom: 8px;
+}

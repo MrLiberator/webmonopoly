@@ -21,6 +21,7 @@ export default function AuctionModal({
   greenSkin = 'cities',
   onBid,        // (amount: number) => void   — amount 0 = pass
 }) {
+  const [bid, setBid] = useState(AUCTION_MIN_BID);
   const auction = engine.pendingAuction;
   if (!auction) return null;
 
@@ -31,10 +32,8 @@ export default function AuctionModal({
   });
   const me = engine.playerById(myPlayerId);
   const hasBid = auction.bids[myPlayerId] != null;
-  const opponent = engine.players.find(p => p.id !== myPlayerId);
-  const opponentBid = opponent ? auction.bids[opponent.id] != null : false;
-
-  const [bid, setBid] = useState(AUCTION_MIN_BID);
+  const othersPending = engine.players.some(
+    p => !p.bankrupt && p.id !== myPlayerId && auction.bids[p.id] == null);
 
   return (
     <div className="modal-backdrop">
@@ -43,6 +42,12 @@ export default function AuctionModal({
         <div className="modal-row">
           <span>{t('auction.onCell', { cell: name })}</span>
         </div>
+        {me && (
+          <p className="modal-row" style={{ color: me.color }}>
+            <strong>{me.piece} {me.name}</strong>
+            <span>${me.money}</span>
+          </p>
+        )}
         <p className="hint small">{t('auction.minBid')}</p>
 
         {hasBid ? (
@@ -72,7 +77,7 @@ export default function AuctionModal({
 
         {hasBid && (
           <p className="hint small">
-            {opponentBid ? '…' : t('auction.waitingForOther')}
+            {othersPending ? t('auction.waitingForOther') : '…'}
           </p>
         )}
       </div>

@@ -1,17 +1,15 @@
 {
   "name": "webmonopoly",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.2.0",
   "type": "module",
-  "description": "2-player Monopoly Telegram Web App for Denys & Tanya",
+  "description": "Monopoly for 2–4 players on one device (hot-seat). React + Vite, saves to localStorage; optional Telegram Web App.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview --host",
-    "backup": "node scripts/backup-supabase.js"
+    "preview": "vite preview --host"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.45.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

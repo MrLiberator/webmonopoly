@@ -4,46 +4,52 @@ import { useSettings } from '../hooks/useSettings.js';
 import CapitalChart from './CapitalChart.jsx';
 import HeatmapBoard from './HeatmapBoard.jsx';
 
-export default function WinnerScreen({ engine, myPlayerId, onNewGame }) {
-  const winner = engine.playerById(engine.winnerId);
-  const loser  = engine.players.find(p => p.id !== winner?.id);
-  const youWon = winner?.id === myPlayerId;
+export default function WinnerScreen({ engine, onNewGame }) {
+  const winner = engine.playerById(engine.winnerId)
+              || engine.players.find(p => !p.bankrupt);
+  const losers = engine.players.filter(p => p.id !== winner?.id);
   const settings = useSettings();
 
-  const winnerWorth = winner ? winner.netWorth(engine.ownedBy(winner.id)) : 0;
-  const loserWorth  = loser  ? loser.netWorth(engine.ownedBy(loser.id))  : 0;
+  const worth = (p) => p.netWorth(engine.ownedBy(p.id));
+  // Final standings: winner first, then everyone else by net worth.
+  const standings = [winner, ...[...losers].sort((a, b) => worth(b) - worth(a))]
+    .filter(Boolean);
 
   // Append finished game to local history exactly once per mount.
   const recorded = useRef(false);
   useEffect(() => {
-    if (recorded.current || !winner || !loser) return;
+    if (recorded.current || !winner || losers.length === 0) return;
     recorded.current = true;
     settings.appendGameHistory({
       ts: Date.now(),
       winnerName: winner.name,
-      loserName:  loser.name,
+      loserName:  losers.map(p => p.name).join(', '),
       turns:      engine.totalTurns,
       boardMode:  engine.boardMode,
     });
-  }, [winner, loser, engine.totalTurns, engine.boardMode, settings]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [winner, engine.totalTurns, engine.boardMode, settings]);
 
-  // ── Stats panel data ─────────────────────────────────────────────────────
-  const winStats = engine.stats?.perPlayer?.[winner?.id];
-  const loseStats = engine.stats?.perPlayer?.[loser?.id];
+  // ── Stats panel data (summed over every player) ──────────────────────────
+  const allStats = engine.players
+    .map(p => engine.stats?.perPlayer?.[p.id])
+    .filter(Boolean);
+  const sum = (field) => allStats.reduce((acc, s) => acc + (s[field] || 0), 0);
 
-  const totalDice    = (winStats?.rolls   || 0) + (loseStats?.rolls   || 0);
-  const totalDoubles = (winStats?.doubles || 0) + (loseStats?.doubles || 0);
-  const totalSum     = (winStats?.sum     || 0) + (loseStats?.sum     || 0);
+  const totalDice    = sum('rolls');
+  const totalDoubles = sum('doubles');
+  const totalSum     = sum('sum');
   const avgRoll = totalDice > 0 ? (totalSum / totalDice).toFixed(2) : '—';
 
-  const allBig = [winStats?.biggestRent, loseStats?.biggestRent].filter(Boolean);
+  const allBig = allStats.map(s => s.biggestRent).filter(Boolean);
   const biggest = allBig.length > 0
     ? allBig.reduce((a, b) => (a.amount >= b.amount ? a : b), { amount: 0, cell: '—' })
     : { amount: 0, cell: '—' };
 
-  const propsBought = (winStats?.propsBought || 0) + (loseStats?.propsBought || 0);
-  const housesBuilt = (winStats?.housesBuilt || 0) + (loseStats?.housesBuilt || 0);
-  const hotelsBuilt = (winStats?.hotelsBuilt || 0) + (loseStats?.hotelsBuilt || 0);
+  const propsBought = sum('propsBought');
+  const housesBuilt = sum('housesBuilt');
+  const hotelsBuilt = sum('hotelsBuilt');
+  const bankruptPlayer = engine.playerById(engine.bankruptId);
 
   // ── Export-as-PNG via dom-to-image fallback (uses html2canvas if present) ─
   const cardRef = useRef(null);
@@ -72,7 +78,7 @@ export default function WinnerScreen({ engine, myPlayerId, onNewGame }) {
           {winner?.piece} {winner?.name}
         </p>
         <p className="hint">
-          {youWon ? t('winner.youWon') : t('winner.youLost')}
+          {t('winner.hotseatWon', { player: winner?.name ?? '' })}
         </p>
 
         {/* Net worth + bankruptcy summary */}
@@ -82,20 +88,14 @@ export default function WinnerScreen({ engine, myPlayerId, onNewGame }) {
             <span>{t('winner.rounds')}</span>
             <strong>{engine.round}</strong>
           </div>
-          {winner && (
-            <div className="modal-row" style={{ color: winner.color }}>
-              <span>{winner.piece} {winner.name}</span>
-              <strong>${winnerWorth}</strong>
+          {standings.map(p => (
+            <div key={p.id} className="modal-row" style={{ color: p.color }}>
+              <span>{p.piece} {p.name}{p.bankrupt ? ' 💸' : ''}</span>
+              <strong>${worth(p)}</strong>
             </div>
-          )}
-          {loser && (
-            <div className="modal-row" style={{ color: loser.color }}>
-              <span>{loser.piece} {loser.name}</span>
-              <strong>${loserWorth}</strong>
-            </div>
-          )}
-          {engine.bankruptId && loser && (
-            <p className="small hint">{t('winner.bankrupt', { player: loser.name })}</p>
+          ))}
+          {bankruptPlayer && (
+            <p className="small hint">{t('winner.bankrupt', { player: bankruptPlayer.name })}</p>
           )}
         </div>
 

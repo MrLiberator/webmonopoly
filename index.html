@@ -8,7 +8,14 @@
     />
     <meta name="theme-color" content="#0f1115" />
     <title>Monopoly</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Telegram Web App SDK is optional: load it only when Telegram opened the
+         page (it passes tgWebApp* params in the URL hash). In a normal browser
+         the game runs without any external script. -->
+    <script>
+      if (/tgWebApp/.test(location.hash + location.search)) {
+        document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

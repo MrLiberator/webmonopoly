@@ -1,135 +1,124 @@
 # WebMonopoly
 
-2-player Monopoly Telegram Web App for Denys & Tanya.
-React + Vite frontend, Supabase Realtime for state sync, Telegram Web App SDK.
+Монополія для **2–4 гравців на одному пристрої** (hot-seat): ходите по черзі,
+передаючи телефон чи ноутбук. Без реєстрації, без сервера, без змінних
+середовища. Гра автоматично зберігається в `localStorage` браузера, тож після
+перезавантаження сторінки чи закритої вкладки вона продовжується з того ж
+місця.
 
-The existing Python Telegram bot (`../For_Tanya/monopoly-bot/`) stays as-is — it
-serves only as the launcher that opens this Web App. All game logic lives here.
+Спершу це був Telegram Web App для двох гравців з онлайн-синхронізацією через
+Supabase (v1.0–v1.1). У v1.2 гра працює повністю в браузері і хоститься
+безкоштовно як статичний сайт на Vercel. Telegram підтримується й далі, але
+вже необов'язково.
 
-## Quick start
+**Стек:** React 18 + Vite 5, чистий JavaScript. Ігрова логіка (`src/game/`)
+не залежить від React і повністю серіалізується в JSON.
+
+## Як грати
+
+1. Обери дошку («Класика» або «🥤 Наша», яка відкривається кодом).
+2. Впиши імена 2–4 гравців → **Далі** → стартовий капітал і варіант
+   «Безкоштовного паркування» → **Почати гру**.
+3. Ходи по черзі. Коли рішення має ухвалити інший гравець (пропозиція
+   обміну, ставка на аукціоні), над дошкою з'являється підказка
+   «Передай пристрій: …».
+4. **↺** у правому верхньому куті починає нову гру (після підтвердження
+   поточну буде видалено). **⚙️** відкриває тему, розмір шрифту й мову.
+
+## Запуск локально
 
 ```powershell
 npm install
-copy .env.example .env.local
-# fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local
 npm run dev
 ```
 
-The dev server prints a Local + Network URL. Open the Network URL on your
-phone (or use the desktop URL for layout work).
+Vite покаже Local- і Network-адресу. Network-адресу можна відкрити на
+телефоні в тій самій Wi-Fi-мережі. `.env`-файли не потрібні.
 
-## Supabase setup
+Продакшн-збірка й локальний перегляд:
 
-1. Create a free project at https://supabase.com.
-2. **Settings → API** — copy the *Project URL* and the *anon / public key*
-   into `.env.local`.
-3. Open the **SQL editor** and paste:
-
-   ```sql
-   create table rooms (
-     code        text primary key,
-     state       jsonb not null,
-     updated_at  timestamptz not null default now()
-   );
-
-   alter table rooms enable row level security;
-
-   create policy "rooms readable"  on rooms for select using (true);
-   create policy "rooms writable"  on rooms for insert with check (true);
-   create policy "rooms updatable" on rooms for update using (true) with check (true);
-
-   alter publication supabase_realtime add table rooms;
-   ```
-
-   The room code itself is the only secret. Anyone with the code can read
-   and write that room's state; that's intentional for a 2-player private
-   game.
-
-## Project layout
-
-```
-src/
-  game/             pure game logic, no React, fully serialisable
-    Board.js        40-cell board data + helpers
-    Player.js       per-player state
-    Property.js     ownership, houses, rent calculation
-    Dice.js         two-d6 + doubles tracking
-    Jail.js         jail rules (toggleable via `enabled: false`)
-    Chance.js       shuffled card deck
-    Bank.js         every money transfer goes through here
-    GameEngine.js   turn manager — orchestrates everything
-
-  sync/
-    supabase.js     client singleton (null if not configured)
-    room.js         createRoom / fetchRoom / pushState / subscribeToRoom
-
-  hooks/
-    useTelegram.js  thin wrapper around window.Telegram.WebApp
-    useGame.js      bridges GameEngine ↔ React ↔ Supabase
-
-  i18n/
-    uk.js           every UI string in Ukrainian (single source of truth)
-    index.js        active language + t('key', vars) helper
-
-  components/       React UI (every string comes from i18n)
-
-  styles/
-    theme.css       colour vars (Telegram-aware) + base element styles
-    layout.css      app shell, HUD, action bar, overlays
-    board.css       11×11 perimeter grid + cells + centre panel
-    modal.css       PropertyModal
+```powershell
+npm run build
+npm run preview
 ```
 
-## Adding a feature
+Необов'язкова змінна: `VITE_GO_BONUS` (бонус за проходження СТАРТу, за
+замовчуванням 200).
 
-Every game mechanic is its own module under `src/game/`. The pattern:
+## Деплой на Vercel (безкоштовно)
 
-1. Add a class (or extend an existing one) with a single responsibility.
-2. Wire it into `GameEngine` — usually a new method that returns events.
-3. Add any new i18n keys to `src/i18n/uk.js`.
-4. Surface the action in `components/ActionBar.jsx` based on `engine.phase`.
+Проєкт — статичний сайт Vite: Vercel запускає `npm run build` і віддає `dist/`.
+Налаштування лежать у `vercel.json`.
 
-To **toggle** a mechanic off without ripping it out, gate the engine's call
-behind a flag (Jail already has `enabled: false`, follow the same pattern).
+**Через GitHub (рекомендовано):** запуш репозиторій на GitHub → на
+vercel.com натисни **Add New → Project** → імпортуй репозиторій. Framework
+Vercel визначить сам (Vite), змінні середовища не потрібні. Кожен push у
+`main` автоматично деплоїться.
 
-## Adding a language
+**Через CLI:**
 
-1. Copy `src/i18n/uk.js` → `src/i18n/en.js` and translate.
-2. In `src/i18n/index.js`, add `en` to `LANGUAGES` and change `ACTIVE`.
-   No component changes required — all UI strings already go through `t()`.
-
-## Deploying to Vercel
-
-```bash
-npm run build           # outputs dist/
-# Deploy with the Vercel CLI:
+```powershell
+npx vercel login
 npx vercel deploy --prod
 ```
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Vercel project's
-environment variables before deploying. Vite bakes them into the bundle at
-build time, so you must re-deploy after changing them.
+Папка вже прив'язана до Vercel-проєкту `webmonopoly` (`.vercel/`, не йде в git).
 
-## Wiring the Telegram bot launcher
+## Telegram (необов'язково)
 
-Once the app has a public HTTPS URL (Vercel gives you one automatically),
-add a Web App button to the existing bot:
+`index.html` вантажить Telegram Web App SDK **тільки тоді**, коли сторінку
+відкрив Telegram (у URL є параметри `tgWebApp…`). У звичайному браузері
+зовнішніх скриптів немає. Усередині Telegram гра бере ім'я користувача як ім'я
+першого гравця та використовує вібровідгук.
+
+Щоб відкривати гру з бота, додай кнопку Web App з URL сайту на Vercel:
 
 ```python
-# in For_Tanya/monopoly-bot/bot/handlers.py
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
-WEB_APP_URL = "https://your-vercel-url.vercel.app"
+WEB_APP_URL = "https://your-project.vercel.app"
 
-@router.message(Command("play"))
-async def cmd_play(message: Message):
-    kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="🎩 Грати в Монополію", web_app=WebAppInfo(url=WEB_APP_URL))
-    ]])
-    await message.answer("Натисни, щоб відкрити гру:", reply_markup=kb)
+kb = InlineKeyboardMarkup(inline_keyboard=[[
+    InlineKeyboardButton(text="🎩 Грати в Монополію", web_app=WebAppInfo(url=WEB_APP_URL))
+]])
 ```
 
-Don't touch `main.py` or the rest of the bot — it stays as-is.
+## Структура проєкту
+
+```
+src/
+  game/             чиста ігрова логіка, без React, серіалізується в JSON
+    Board.js        40 клітинок + класична й «наша» дошки
+    Player.js       стан гравця, кольори, фішки за іменем
+    Property.js     власність, будинки, оренда
+    Dice.js, Jail.js, Chance.js, Bank.js
+    GameEngine.js   менеджер ходів для 2–4 гравців
+  storage/
+    savedGame.js    збереження / відновлення / очищення гри в localStorage
+  hooks/
+    useGame.js      місток GameEngine ↔ React; визначає, хто зараз має діяти
+    useSettings.js  тема, шрифт, мова, історія ігор (localStorage)
+    useTelegram.js  обгортка над Telegram SDK, no-op у браузері
+  i18n/             uk (основна), en, rm; відсутні ключі → en → uk
+  components/       екрани, дошка, HUD, модальні вікна, статистика
+  styles/           theme / layout / board / modal CSS
+```
+
+### Що зберігається в localStorage
+
+| ключ                          | що там                                     |
+| ----------------------------- | ------------------------------------------ |
+| `webmonopoly:savedGame:v1`    | поточна гра (`GameEngine.toJSON()`)        |
+| `webmonopoly:gameHistory`     | останні 10 завершених ігор                 |
+| `webmonopoly:unlocked`        | чи відкрита тема «Наша»                    |
+| `appLanguage`, налаштування   | мова, тема, шрифт, скін зеленої групи      |
+
+## Як додати механіку
+
+1. Клас (або розширення наявного) з однією відповідальністю в `src/game/`.
+2. Метод у `GameEngine`, який повертає події для логу.
+3. Нові рядки в `src/i18n/uk.js` (і `en.js`).
+4. Кнопка в `components/ActionBar.jsx` залежно від `engine.phase`.
 
 ## Як змінити поля вручну
 
@@ -199,10 +188,11 @@ export const GREEN_SKINS = {
 стартовому екрані — далі тема доступна постійно (зберігається в localStorage
 браузера).
 
-## Features (v1.1)
+## Можливості
 
 ### Core game
-- 2-player real-time sync via Supabase Realtime + 6-char room codes
+- Hot-seat for 2–4 players on one device, autosave to localStorage, resume after reload
+- "Pass the device to …" hint whenever another player has to decide
 - Dice + doubles (3 in a row → jail), token hops cell-by-cell at 150 ms each
 - Property purchase, rent, GO bonus, jail mechanics
 - Houses + hotels with even-build / even-sell rule
@@ -223,13 +213,13 @@ export const GREEN_SKINS = {
 
 ### Trade
 - "Торгівля 🤝" button on your own panel during your turn
-- Two-sided modal: pick cash + properties on each side
+- Two-sided modal: pick the partner (3–4 players), then cash + properties on each side
 - Recipient sees offer modal with Accept / Reject
 - Mortgaged & built-up properties are excluded from trades
 
 ### Auction
 - Skipping a buyable property triggers an auction (engine sets `pendingAuction`)
-- Both players bid via the AuctionModal; pass = 0
+- Every player still in the game bids in turn via the AuctionModal; pass = 0
 - Minimum bid: $10. Highest valid bid wins.
 
 ### Get-out-of-jail-free card
@@ -270,68 +260,13 @@ export const GREEN_SKINS = {
 - Language: 🇺🇦 Українська / 🇬🇧 English (Study mode with vocabulary tooltips) / Rumantsch
 - Green-skin selector (only when in custom mode)
 
-### Production hardening
+### Robustness
 - ErrorBoundary at the app root with friendly Ukrainian fallback + reload button
-- Supabase write retries with exponential backoff (3 attempts: 0/500/1500 ms)
-- Realtime subscription guards malformed payloads
-- Stale rooms (> 24 h) auto-cleaned on app load
-- Build: ~478 KB JS / 140 KB gzip / 17 KB CSS
-
-## Бекапи
-
-Free-tier Supabase ставить проєкт на паузу після ~7 днів неактивності і
-видаляє його через ~90 днів повної неактивності. Щоб дані не пропали:
-
-```bash
-npm run backup
-```
-
-Скрипт читає `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` з `.env.local`,
-тягне всю таблицю `rooms` і пише `backups/rooms-YYYY-MM-DD_HH-mm-ss.json`.
-Якщо проєкт спить — спочатку «Resume project» у Supabase Dashboard
-(потім ~1-2 хв до підняття), тоді знов запусти бекап.
-
-`backups/` додано в `.gitignore` — файли локальні, не йдуть у git.
-
-## Production deploy
-
-```bash
-npm run build         # zero errors expected
-npx vercel deploy --prod
-```
-
-Env vars required on Vercel (and in local `.env.local`):
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-- `VITE_GO_BONUS` (optional, defaults to 200)
-
-Vite bakes env values at build time, so re-deploy after changing them.
-
-## Repo layout (v1.1)
-
-```
-src/
-  game/
-    Board.js, Player.js, Property.js, Chance.js, Dice.js, Jail.js, Bank.js, GameEngine.js
-  hooks/
-    useGame.js, useSettings.js, useTelegram.js
-  i18n/
-    index.js, uk.js, en.js, rm.js, vocabulary.js
-  sync/
-    supabase.js, room.js
-  components/
-    App-screens: StartScreen, RoomSettings, WaitingScreen, GameScreen, WinnerScreen
-    Board: Board, Cell
-    HUD: PlayerPanel, EventLog, DiceDisplay, ActionBar
-    Modals: PropertyModal, TradeModal, TradeOfferModal, AuctionModal, MustPayModal,
-            RouletteModal, TeleportModal, SettingsPanel
-    Stats: CapitalChart, HeatmapBoard
-    Misc: RentToast, TextWithVocab, ErrorBoundary
-  styles/
-    theme.css, layout.css, board.css, modal.css
-```
+- Corrupt or missing save → falls back to the setup screen
+- Build: ~270 KB JS / ~86 KB gzip / 18 KB CSS, no runtime dependencies besides React
 
 ## Versions
 
 - **v1.0** (May 2026) — "Наша Монополія" base release. Bot launcher + 2-player web app + Supabase sync + 16-card custom deck.
 - **v1.1** (June 2026) — Halved economy, MUST_PAY phase, jail-free card, parking variants, statistics + capital chart + heatmap + PNG export, expanded easter-egg avatars, monopoly highlight, rent toast, auto theme, app-level settings gear, ErrorBoundary, production hardening.
+- **v1.2** (December 2026) — Hot-seat for 2–4 players on one device, localStorage autosave, Supabase removed, Telegram SDK optional, static deploy on Vercel.

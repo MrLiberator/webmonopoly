@@ -176,6 +176,7 @@ export class GameEngine {
   static newGame({
     p1,
     p2,
+    players: playerSpecs,
     startMoney = 1500,
     goBonus = 200,
     startCorner = GO_POSITION,
@@ -187,19 +188,14 @@ export class GameEngine {
     // Piece is always derived from display name (v1.1 cleanup — no manual override).
     // Names that don't match any pattern fall back to whatever the caller passed
     // in (the DEFAULT_PIECES from App.jsx — 🦊 for P1, 🐧 for P2).
-    const p1Piece = pieceForName(p1.name, p1.piece);
-    const p2Piece = pieceForName(p2.name, p2.piece);
-
-    const players = [
-      new Player({
-        id: p1.id, name: p1.name, color: p1.color, piece: p1Piece,
-        money: startMoney, startPosition: startCorner,
-      }),
-      new Player({
-        id: p2.id, name: p2.name, color: p2.color, piece: p2Piece,
-        money: startMoney, startPosition: startCorner,
-      }),
-    ];
+    // Hot-seat mode passes `players` (2–4 specs); the legacy p1/p2 pair is
+    // still accepted so old callers keep working.
+    const specs = playerSpecs && playerSpecs.length ? playerSpecs : [p1, p2];
+    const players = specs.map(spec => new Player({
+      id: spec.id, name: spec.name, color: spec.color,
+      piece: pieceForName(spec.name, spec.piece),
+      money: startMoney, startPosition: startCorner,
+    }));
     return new GameEngine({
       players,
       bank: new Bank({ goBonus }),
@@ -220,8 +216,30 @@ export class GameEngine {
     return this.players[this.currentPlayerIndex];
   }
 
+  /** Next non-bankrupt player after the current one (the "other" player in 2p). */
   opponent() {
-    return this.players[1 - this.currentPlayerIndex];
+    return this.players[this._nextActiveIndex(this.currentPlayerIndex)];
+  }
+
+  activePlayers() {
+    return this.players.filter(p => !p.bankrupt);
+  }
+
+  /** Index of the next non-bankrupt player after `from` (wraps around). */
+  _nextActiveIndex(from) {
+    const n = this.players.length;
+    for (let step = 1; step <= n; step++) {
+      const idx = (from + step) % n;
+      if (!this.players[idx].bankrupt) return idx;
+    }
+    return from;
+  }
+
+  /** Pass control to the next active player; a wrap-around starts a new round. */
+  _advanceTurn() {
+    const prev = this.currentPlayerIndex;
+    this.currentPlayerIndex = this._nextActiveIndex(prev);
+    if (this.currentPlayerIndex <= prev) this.round += 1;
   }
 
   playerById(id) {
@@ -544,7 +562,7 @@ export class GameEngine {
     auction.bids[playerId] = bid;
 
     // Resolve once both players have submitted.
-    if (this.players.every(p => auction.bids[p.id] != null)) {
+    if (this.activePlayers().every(p => auction.bids[p.id] != null)) {
       return this._resolveAuction();
     }
     return [];
@@ -734,12 +752,13 @@ export class GameEngine {
    * `cellIdsFrom` / `cellIdsTo` are arrays of property indices being offered.
    * Validates ownership, mortgages, and built-up properties before recording.
    */
-  proposeTrade({ fromCash = 0, toCash = 0, fromProps = [], toProps = [] }) {
+  proposeTrade({ toId = null, fromCash = 0, toCash = 0, fromProps = [], toProps = [] }) {
     if (this.pendingTrade) return [];
     if (this.pendingAuction) return [];
     if (this.phase !== PHASE.ROLL && this.phase !== PHASE.BUY && this.phase !== PHASE.END_TURN) return [];
     const from = this.current();
-    const to   = this.opponent();
+    const to   = toId != null ? this.playerById(toId) : this.opponent();
+    if (!to || to.bankrupt || to.id === from.id) return [];
     const fromCashNum = Math.max(0, Math.floor(Number(fromCash) || 0));
     const toCashNum   = Math.max(0, Math.floor(Number(toCash)   || 0));
     if (from.money < fromCashNum) return [];
@@ -952,8 +971,7 @@ export class GameEngine {
     this.dice.resetStreak();
     this.dice.last = null;
     this.totalTurns += 1;
-    this.currentPlayerIndex = 1 - this.currentPlayerIndex;
-    if (this.currentPlayerIndex === 0) this.round += 1;
+    this._advanceTurn();
 
     // If the new current player owes a skip, consume it and pass back immediately.
     const events = [];
@@ -963,8 +981,7 @@ export class GameEngine {
       events.push({ key: 'log.skipTurn', vars: { player: skipper.name } });
       this._log(events[0]);
       this.totalTurns += 1;
-      this.currentPlayerIndex = 1 - this.currentPlayerIndex;
-      if (this.currentPlayerIndex === 0) this.round += 1;
+      this._advanceTurn();
     }
 
     // Tick mortgages on the player who's about to play (Task 1).
@@ -1195,11 +1212,27 @@ export class GameEngine {
 
     events.push({ key: 'log.bankrupt', vars: { player: player.name } });
 
-    const winner = this.players.find(p => !p.bankrupt);
-    if (winner) {
+    const remaining = this.activePlayers();
+    if (remaining.length === 1) {
+      const winner = remaining[0];
       this.winnerId = winner.id;
       this.phase = PHASE.GAME_OVER;
       events.push({ key: 'log.winner', vars: { player: winner.name } });
+    } else if (this.current().id === player.id) {
+      // 3+ players: the game goes on — hand the turn to the next player.
+      this.pendingAuction = null;
+      this.pendingTrade = null;
+      this.pendingRoulette = null;
+      this.pendingTeleport = null;
+      this.dice.resetStreak();
+      this.dice.last = null;
+      this.totalTurns += 1;
+      this._advanceTurn();
+      this.phase = PHASE.ROLL;
+      events.push(...this._tickMortgagesFor(this.current()));
+      this._snapshotNetWorth();
+    } else {
+      this.phase = PHASE.END_TURN;
     }
     for (const ev of events) this._log(ev);
     return events;

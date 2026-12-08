@@ -4,18 +4,16 @@
  * Responsibilities:
  *   1. Owns a GameEngine instance, exposes its actions as memoised callbacks.
  *   2. Re-renders the tree whenever the engine mutates (via a tick counter).
- *   3. If `roomCode` is set, every local action pushes the new state to Supabase
- *      and incoming remote states overwrite the local engine.
- *   4. Knows which side I am via `myPlayerId` so the UI can show "your turn"
- *      and refuse actions when it's not my turn.
+ *   3. After every action calls `onChange(state)` so the caller can persist the
+ *      game (hot-seat mode saves it to localStorage).
+ *   4. Works out who has to act right now (`actorId`, see actingPlayerId) —
+ *      on a shared device that is "me" for every action and modal.
  *   5. Manages the dice rolling animation (rolling) and the cell-by-cell
  *      token movement animation (animating + animPositions).
  *
  * Animation timing:
  *   - Local roller: dice animation (1.5 s) → engine.rollDice() → token hops
  *     cell-by-cell at 150 ms per cell.
- *   - Remote player: receives the new state, useEffect detects position
- *     changes and runs the same cell-by-cell animation locally.
  *
  *   Teleports (chance "Go to GO" / jail send) skip the animation — they're
  *   distinguished by a forward distance > MAX_ANIMATED_STEPS.
@@ -24,7 +22,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GameEngine, PHASE } from '../game/GameEngine.js';
 import { BOARD_SIZE } from '../game/Board.js';
-import { pushState, subscribeToRoom } from '../sync/room.js';
 import { t, useLanguage } from '../i18n/index.js';
 
 const DICE_ANIMATION_MS  = 1500;  // dice spin window (Task 6 / earlier)
@@ -32,14 +29,40 @@ const STEP_MS            = 150;   // ms per cell during token hop
 const FINAL_PAUSE_MS     = 120;   // tiny dwell on the landing cell
 const MAX_ANIMATED_STEPS = 15;    // longer moves = teleport, no animation
 
-export function useGame({ engine: initialEngine, roomCode, myPlayerId } = {}) {
+/**
+ * Who must touch the device next. Pending decisions of other players (trade
+ * offer, auction bid, debt) take priority over the player whose turn it is.
+ */
+export function actingPlayerId(engine) {
+  if (!engine) return null;
+  if (engine.pendingTrade) return engine.pendingTrade.toId;
+  if (engine.pendingAuction) {
+    const n = engine.players.length;
+    for (let step = 0; step < n; step++) {
+      const p = engine.players[(engine.currentPlayerIndex + step) % n];
+      if (!p.bankrupt && engine.pendingAuction.bids[p.id] == null) return p.id;
+    }
+  }
+  if (engine.phase === PHASE.MUST_PAY && engine.debt) return engine.debt.playerId;
+  if (engine.pendingRoulette) return engine.pendingRoulette.playerId;
+  if (engine.pendingTeleport) return engine.pendingTeleport.playerId;
+  return engine.current()?.id ?? null;
+}
+
+export function useGame({ engine: initialEngine, onChange } = {}) {
   // Keep the language version reactive — when the user switches language,
   // cinematic strings re-translate too on the next re-build below.
   useLanguage();
 
   const engineRef = useRef(initialEngine || null);
   const [tick, setTick] = useState(0);
-  const remoteWriteInFlight = useRef(false);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  // Recomputed every render; callbacks read the ref so they always act for
+  // the player who currently holds the device.
+  const actorRef = useRef(null);
+  actorRef.current = actingPlayerId(engineRef.current);
+  const myPlayerId = actorRef.current;
 
   // ── Dice rolling animation ─────────────────────────────────────────────────
   const [rolling, setRolling] = useState(false);
@@ -72,45 +95,9 @@ export function useGame({ engine: initialEngine, roomCode, myPlayerId } = {}) {
     bump();
   }, [bump, seedPrevPositions]);
 
-  // After a local mutation, sync to Supabase with exponential backoff.
-  // 3 attempts at 0/500ms/1500ms — survives transient network blips without
-  // letting the local engine drift from the remote state.
-  const syncOut = useCallback(async () => {
-    if (!roomCode || !engineRef.current) return;
-    const snapshot = engineRef.current.toJSON();
-    remoteWriteInFlight.current = true;
-    try {
-      let lastErr = null;
-      for (const delay of [0, 500, 1500]) {
-        if (delay) await new Promise(r => setTimeout(r, delay));
-        try {
-          await pushState(roomCode, snapshot);
-          lastErr = null;
-          break;
-        } catch (err) {
-          lastErr = err;
-        }
-      }
-      if (lastErr) console.error('Supabase push failed after 3 attempts:', lastErr);
-    } finally {
-      remoteWriteInFlight.current = false;
-    }
-  }, [roomCode]);
-
-  // Listen for remote state updates.
-  useEffect(() => {
-    if (!roomCode) return;
-    const unsubscribe = subscribeToRoom(roomCode, (remoteState) => {
-      if (remoteWriteInFlight.current) return;
-      try {
-        engineRef.current = GameEngine.fromJSON(remoteState);
-        bump();
-      } catch (err) {
-        console.error('Failed to apply remote state:', err);
-      }
-    });
-    return unsubscribe;
-  }, [roomCode, bump]);
+  const persist = useCallback(() => {
+    if (engineRef.current) onChangeRef.current?.(engineRef.current.toJSON());
+  }, []);
 
   // Seed prev positions on the very first engine arrival.
   useEffect(() => {
@@ -168,8 +155,8 @@ export function useGame({ engine: initialEngine, roomCode, myPlayerId } = {}) {
 
   const isMyTurn = useCallback(() => {
     const e = engineRef.current;
-    return e && myPlayerId != null && e.current().id === myPlayerId;
-  }, [myPlayerId]);
+    return Boolean(e) && actorRef.current != null && e.current().id === actorRef.current;
+  }, []);
 
   const guard = () => isMyTurn() && !animBusyRef.current && !rollingRef.current;
 
@@ -177,9 +164,9 @@ export function useGame({ engine: initialEngine, roomCode, myPlayerId } = {}) {
     if (!engineRef.current) return [];
     const events = fn(engineRef.current);
     bump();
-    await syncOut();
+    persist();
     return events;
-  }, [bump, syncOut]);
+  }, [bump, persist]);
 
   // ── Actions ────────────────────────────────────────────────────────────────
 
@@ -272,24 +259,24 @@ export function useGame({ engine: initialEngine, roomCode, myPlayerId } = {}) {
   // ── Parking (v1.1 Task 9) ──────────────────────────────────────────────────
 
   const submitRouletteBet = useCallback((bet, picks) => {
-    if (animBusyRef.current || myPlayerId == null) return Promise.resolve([]);
-    return runAction(e => e.submitRouletteBet(myPlayerId, bet, picks));
-  }, [myPlayerId, runAction]);
+    if (animBusyRef.current || actorRef.current == null) return Promise.resolve([]);
+    return runAction(e => e.submitRouletteBet(actorRef.current, bet, picks));
+  }, [runAction]);
 
   const passRoulette = useCallback(() => {
-    if (animBusyRef.current || myPlayerId == null) return Promise.resolve([]);
-    return runAction(e => e.passRoulette(myPlayerId));
-  }, [myPlayerId, runAction]);
+    if (animBusyRef.current || actorRef.current == null) return Promise.resolve([]);
+    return runAction(e => e.passRoulette(actorRef.current));
+  }, [runAction]);
 
   const submitTeleport = useCallback((targetIndex) => {
-    if (animBusyRef.current || myPlayerId == null) return Promise.resolve([]);
-    return runAction(e => e.submitTeleport(myPlayerId, targetIndex));
-  }, [myPlayerId, runAction]);
+    if (animBusyRef.current || actorRef.current == null) return Promise.resolve([]);
+    return runAction(e => e.submitTeleport(actorRef.current, targetIndex));
+  }, [runAction]);
 
   const passTeleport = useCallback(() => {
-    if (animBusyRef.current || myPlayerId == null) return Promise.resolve([]);
-    return runAction(e => e.passTeleport(myPlayerId));
-  }, [myPlayerId, runAction]);
+    if (animBusyRef.current || actorRef.current == null) return Promise.resolve([]);
+    return runAction(e => e.passTeleport(actorRef.current));
+  }, [runAction]);
 
   // ── Auction (Task 5) ──────────────────────────────────────────────────────
   // Both players bid during their opponent's turn — so `isMyTurn` is NOT a
@@ -298,9 +285,9 @@ export function useGame({ engine: initialEngine, roomCode, myPlayerId } = {}) {
 
   const submitAuctionBid = useCallback((amount) => {
     if (animBusyRef.current) return Promise.resolve([]);
-    if (myPlayerId == null) return Promise.resolve([]);
-    return runAction(e => e.submitAuctionBid(myPlayerId, amount));
-  }, [myPlayerId, runAction]);
+    if (actorRef.current == null) return Promise.resolve([]);
+    return runAction(e => e.submitAuctionBid(actorRef.current, amount));
+  }, [runAction]);
 
   // ── Trade (Task 4) ────────────────────────────────────────────────────────
 
@@ -312,21 +299,21 @@ export function useGame({ engine: initialEngine, roomCode, myPlayerId } = {}) {
 
   const acceptTrade = useCallback(() => {
     if (animBusyRef.current) return Promise.resolve([]);
-    if (myPlayerId == null) return Promise.resolve([]);
-    return runAction(e => e.acceptTrade(myPlayerId));
-  }, [myPlayerId, runAction]);
+    if (actorRef.current == null) return Promise.resolve([]);
+    return runAction(e => e.acceptTrade(actorRef.current));
+  }, [runAction]);
 
   const rejectTrade = useCallback(() => {
     if (animBusyRef.current) return Promise.resolve([]);
-    if (myPlayerId == null) return Promise.resolve([]);
-    return runAction(e => e.rejectTrade(myPlayerId));
-  }, [myPlayerId, runAction]);
+    if (actorRef.current == null) return Promise.resolve([]);
+    return runAction(e => e.rejectTrade(actorRef.current));
+  }, [runAction]);
 
   const cancelTrade = useCallback(() => {
     if (animBusyRef.current) return Promise.resolve([]);
-    if (myPlayerId == null) return Promise.resolve([]);
-    return runAction(e => e.cancelTrade(myPlayerId));
-  }, [myPlayerId, runAction]);
+    if (actorRef.current == null) return Promise.resolve([]);
+    return runAction(e => e.cancelTrade(actorRef.current));
+  }, [runAction]);
 
   const actions = useMemo(() => ({
     rollDice, buyProperty, skipPurchase, endTurn, buyHouse,
@@ -455,6 +442,7 @@ export function useGame({ engine: initialEngine, roomCode, myPlayerId } = {}) {
     engine: engineRef.current,
     setEngine,
     isMyTurn: isMyTurn(),
+    actorId: myPlayerId,
     rolling,
     animating,
     animPositions,

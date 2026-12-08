@@ -34,7 +34,13 @@ export const uk = {
   // ── Start screen ──────────────────────────────────────────────────────────
   start: {
     heading: 'Монополія',
-    subheading: 'Створи нову гру або приєднайся за кодом',
+    subheading: 'Гра для 2–4 гравців на одному пристрої',
+    playersLabel: 'Гравці',
+    playerDefault: 'Гравець {n}',
+    addPlayer: '+ Додати гравця',
+    removePlayer: 'Прибрати гравця',
+    hotseatHint: 'Ходіть по черзі, передаючи телефон. Гра зберігається автоматично.',
+    continueBtn: 'Далі',
     createBtn: 'Створити гру',
     codePlaceholder: 'Код гри',
     joinBtn: 'Приєднатись',
@@ -42,8 +48,6 @@ export const uk = {
     connecting: 'Зʼєднання…',
     errorJoin: 'Не вдалося приєднатися. Перевір код.',
     errorCreate: 'Не вдалося створити гру.',
-    noSupabase:
-      'Supabase ще не налаштовано. Заповни VITE_SUPABASE_URL та VITE_SUPABASE_ANON_KEY у .env.local.',
     settingsHint: 'Можна змінити в налаштуваннях ⚙️ у правому верхньому кутку.',
   },
 
@@ -58,6 +62,15 @@ export const uk = {
     startMoneyLabel: 'Початковий капітал',
     goBonus: 'Бонус за СТАРТ',
     continueBtn: 'Далі',
+    startBtn: 'Почати гру',
+    backBtn: 'Назад',
+  },
+
+  // ── Hot-seat game chrome ──────────────────────────────────────────────────
+  game: {
+    newGameBtn: 'Нова гра',
+    newGameConfirm: 'Почати нову гру? Поточну гру буде видалено.',
+    passDevice: 'Передай пристрій: {player}',
   },
 
   // ── Waiting room ──────────────────────────────────────────────────────────
@@ -255,6 +268,7 @@ export const uk = {
     heading: 'Гра завершена',
     youWon: 'Ти переміг! 🏆',
     youLost: 'Цього разу не пощастило.',
+    hotseatWon: '{player} перемагає! 🏆',
     newGameBtn: 'Нова гра',
     netWorth: 'Чистий капітал',
     rounds: 'Зіграно раундів',

@@ -84,9 +84,15 @@ export function useLanguage() {
  * Lookup a dotted key (e.g. 'actions.roll') in the active language, with
  * optional {placeholder} interpolation. Falls back to `key` if missing.
  */
+function lookup(strings, key) {
+  return key.split('.').reduce((acc, k) => (acc == null ? acc : acc[k]), strings);
+}
+
 export function t(key, vars) {
-  const strings = LANGUAGES[activeLang] || LANGUAGES[FALLBACK];
-  const value = key.split('.').reduce((acc, k) => (acc == null ? acc : acc[k]), strings);
+  // Missing keys fall back to English (closest for Romansh study mode), then Ukrainian.
+  let value = lookup(LANGUAGES[activeLang] || LANGUAGES[FALLBACK], key);
+  if (typeof value !== 'string') value = lookup(LANGUAGES.en, key);
+  if (typeof value !== 'string') value = lookup(LANGUAGES[FALLBACK], key);
   if (typeof value !== 'string') return key;
   if (!vars) return value;
   return value.replace(/\{(\w+)\}/g, (_, name) =>
